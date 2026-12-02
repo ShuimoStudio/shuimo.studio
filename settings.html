@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Settings — Shuimo Studio</title>
+  <meta name="description" content="Account and playback settings for the Shuimo Studio playlists." />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <style>
+    :root {
+      --bg: #0b0b0e; --bg-elevated: #141418; --card: #1a1a20;
+      --ink: #ececee; --sub: #a2a2ac; --muted: #6d6d78;
+      --line: rgba(236,236,238,.1); --line-strong: rgba(236,236,238,.28);
+      --sans: "Avenir Next", "Segoe UI", system-ui, sans-serif;
+      --mono: "SF Mono", Menlo, Consolas, monospace;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { color-scheme: dark; }
+    body {
+      background: var(--bg); color: var(--ink); font-family: var(--sans);
+      font-size: 14px; line-height: 1.6; min-height: 100vh;
+      background-image: radial-gradient(1200px 500px at 80% -10%, rgba(236,236,238,.05), transparent 60%);
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    input[type=text], input[type=email] {
+      font: inherit; color: var(--ink); background: var(--bg);
+      border: 1px solid var(--line-strong); border-radius: 9px; padding: 9px 12px; width: 100%;
+    }
+    input:focus { outline: none; border-color: var(--ink); }
+    .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+    /* ---------- header ---------- */
+    .set-header { border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 20;
+      background: color-mix(in srgb, var(--bg) 84%, transparent); backdrop-filter: blur(10px); }
+    .set-header-inner { display: flex; align-items: center; gap: 8px 20px; min-height: 60px; flex-wrap: wrap; padding: 8px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 30px; height: 30px; border-radius: 50%; }
+    .brand strong { font-size: 13px; letter-spacing: .14em; }
+    .brand small { display: block; font-size: 9px; letter-spacing: .22em; color: var(--muted); font-weight: 400; }
+    .set-nav { margin-left: auto; display: flex; gap: 4px; flex-wrap: wrap; }
+    .set-nav a { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); padding: 7px 12px; border-radius: 4px; transition: color .2s, background .2s; }
+    .set-nav a:hover { color: var(--ink); background: var(--card); }
+
+    /* ---------- layout ---------- */
+    .set-shell { display: grid; grid-template-columns: 320px 1fr; gap: 26px; padding: 40px 0 80px; align-items: start; }
+    @media (max-width: 900px) { .set-shell { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: var(--card); border: 1px solid var(--line); border-radius: 16px;
+      padding: 24px;
+    }
+    .panel + .panel { margin-top: 18px; }
+    .panel h2 {
+      font-size: 11px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted);
+      margin-bottom: 16px; font-weight: 600;
+    }
+    .panel h2 .hint { text-transform: none; letter-spacing: .04em; font-weight: 400; margin-left: 8px; }
+
+    /* ---------- profile ---------- */
+    .profile { text-align: center; }
+    .avatar-lg {
+      width: 84px; height: 84px; border-radius: 50%; margin: 4px auto 14px;
+      background: var(--bg-elevated); border: 1px solid var(--line-strong);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px; font-weight: 700; color: var(--ink); overflow: hidden;
+    }
+    .avatar-lg img { width: 100%; height: 100%; object-fit: cover; }
+    .profile .pname { font-size: 19px; font-weight: 700; }
+    .profile .pemail { font-size: 12px; color: var(--sub); margin-top: 2px; word-break: break-all; }
+    .badge-row { display: flex; gap: 6px; justify-content: center; margin-top: 14px; flex-wrap: wrap; }
+    .badge {
+      font-size: 9px; letter-spacing: .18em; text-transform: uppercase;
+      border: 1px solid var(--line-strong); border-radius: 999px; padding: 4px 11px; color: var(--sub);
+    }
+    .badge.solid { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+    .preview-note { font-size: 10px; color: var(--muted); margin-top: 14px; line-height: 1.6; }
+
+    /* ---------- rows ---------- */
+    .set-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 13px 0; border-bottom: 1px solid var(--line);
+    }
+    .set-row:last-child { border-bottom: 0; }
+    .set-row .set-name { font-size: 13px; }
+    .set-row .set-desc { font-size: 11px; color: var(--muted); margin-top: 2px; line-height: 1.5; }
+    .set-row input[type=text], .set-row input[type=email], .set-row input[type=password] { width: 190px; padding: 8px 11px; font-size: 12px; }
+    .set-row .ctl { flex: none; display: flex; align-items: center; gap: 10px; }
+
+    /* toggle switch */
+    .switch { position: relative; width: 40px; height: 22px; flex: none; }
+    .switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .switch .track {
+      position: absolute; inset: 0; border-radius: 999px; background: var(--bg-elevated);
+      border: 1px solid var(--line-strong); transition: background .2s, border-color .2s; cursor: pointer;
+    }
+    .switch .track::after {
+      content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px;
+      border-radius: 50%; background: var(--sub); transition: transform .2s, background .2s;
+    }
+    .switch input:checked + .track { background: var(--ink); border-color: var(--ink); }
+    .switch input:checked + .track::after { transform: translateX(18px); background: var(--bg); }
+    .switch input:focus-visible + .track { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+    .btn-mini {
+      font-size: 10px; letter-spacing: .14em; text-transform: uppercase;
+      border: 1px solid var(--line-strong); border-radius: 8px; padding: 8px 15px;
+      color: var(--sub); transition: all .2s; white-space: nowrap;
+    }
+    .btn-mini:hover { color: var(--ink); border-color: var(--ink); }
+    .btn-mini.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .btn-mini.primary:hover { opacity: .85; }
+    .btn-mini.danger { color: #e08a8a; border-color: rgba(224,138,138,.4); }
+    .btn-mini.danger:hover { color: #ffb0b0; border-color: #e08a8a; }
+
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 6px; }
+    .stat-grid .stat { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+    .stat-grid .stat strong { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+    .stat-grid .stat span { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+
+    /* ---------- your music ---------- */
+    .music-hero { margin-bottom: 8px; }
+    .mh-liked {
+      display: flex; align-items: center; gap: 16px; padding: 16px;
+      border-radius: 12px; border: 1px solid var(--line);
+      background: linear-gradient(120deg, rgba(138,92,255,.22), rgba(236,106,90,.16) 60%, rgba(240,180,80,.12));
+      transition: border-color .2s, transform .2s;
+    }
+    .mh-liked:hover { border-color: var(--line-strong); transform: translateY(-1px); }
+    .mh-glyph {
+      width: 52px; height: 52px; flex: none; border-radius: 10px;
+      background: linear-gradient(135deg, #4a3f8f, #8f4a7a 55%, #c96a4a);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px; color: #fff;
+    }
+    .mh-meta strong { display: block; font-size: 15px; }
+    .mh-meta span { font-size: 11px; color: var(--muted); letter-spacing: .06em; }
+
+    .actions-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+    .toast {
+      position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(8px);
+      background: var(--ink); color: var(--bg); font-size: 11px; letter-spacing: .08em;
+      padding: 10px 18px; border-radius: 999px; opacity: 0; pointer-events: none;
+      transition: opacity .25s, transform .25s; z-index: 60;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    .page-title { font-size: clamp(26px, 3.4vw, 38px); font-weight: 700; letter-spacing: .01em; margin: 34px 0 6px; }
+    .page-sub { font-size: 13px; color: var(--sub); max-width: 560px; line-height: 1.7; margin-bottom: 30px; }
+  </style>
+</head>
+<body>
+  <header class="set-header">
+    <div class="wrap set-header-inner">
+      <a class="brand" href="index.html">
+        <img src="assets/logo-circle.png" alt="Shuimo Studio" />
+        <span><strong>SHUIMO STUDIO</strong><small>WATER INK · STILL WATER</small></span>
+      </a>
+      <nav class="set-nav">
+        <a href="playlist.html">← Playlists</a>
+        <a href="index.html">Studio</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <h1 class="page-title">Settings</h1>
+    <p class="page-sub">Your studio pass, playback preferences and local library — everything lives on this device.</p>
+
+    <div class="set-shell">
+      <!-- profile card -->
+      <div>
+        <section class="panel profile">
+          <div class="avatar-lg" id="pf-avatar">C</div>
+          <div class="pname" id="pf-name">—</div>
+          <div class="pemail" id="pf-email">—</div>
+          <div class="badge-row">
+            <span class="badge solid" id="pf-plan">Studio Pass</span>
+            <span class="badge" id="pf-provider">Local</span>
+          </div>
+          <p class="preview-note" id="pf-note" hidden>Preview mode — nothing is stored until you save.</p>
+        </section>
+      </div>
+
+      <!-- settings sections -->
+      <div>
+        <section class="panel">
+          <h2>Profile</h2>
+          <div class="set-row">
+            <div><div class="set-name">Display name</div><div class="set-desc">Shown across the studio</div></div>
+            <input type="text" id="in-name" maxlength="24" />
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">Email</div><div class="set-desc">Used for sign-in identity</div></div>
+            <input type="email" id="in-email" />
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">Password</div><div class="set-desc" id="pw-desc">Not set</div></div>
+            <input type="password" id="in-pass" placeholder="New password" autocomplete="new-password" />
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn-mini primary" id="btn-save-profile">Save profile</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Playback</h2>
+          <div class="set-row">
+            <div><div class="set-name">Resume where you left off</div><div class="set-desc">Continue the same song after switching pages</div></div>
+            <label class="switch"><input type="checkbox" id="opt-resume" /><span class="track"></span></label>
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">Ink Bot drawer open by default</div><div class="set-desc">Right-side panel on wide screens</div></div>
+            <label class="switch"><input type="checkbox" id="opt-panel" /><span class="track"></span></label>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Your music <span class="hint">Spotify-style collection</span></h2>
+          <div class="music-hero" id="music-hero">
+            <a class="mh-liked" href="playlist.html?pl=liked">
+              <span class="mh-glyph">♥</span>
+              <span class="mh-meta"><strong>Liked Songs</strong><span id="mh-liked-count">0 songs</span></span>
+            </a>
+          </div>
+          <div class="set-row" id="mh-saved-row" hidden>
+            <div><div class="set-name">Saved tapes</div><div class="set-desc" id="mh-saved-list">—</div></div>
+            <a class="btn-mini" href="playlist.html" style="text-decoration:none">View all</a>
+          </div>
+          <div class="set-row" id="mh-recent-row" hidden>
+            <div><div class="set-name">Recently played</div><div class="set-desc" id="mh-recent-list">—</div></div>
+          </div>
+          <div class="set-row" id="mh-handoff-row" hidden>
+            <div><div class="set-name">Last handoff</div><div class="set-desc" id="mh-handoff-list">—</div></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Library <span class="hint">on this device</span></h2>
+          <div class="stat-grid">
+            <div class="stat"><strong id="st-favs">0</strong><span>Favorites</span></div>
+            <div class="stat"><strong id="st-tapes">0</strong><span>Tapes synced</span></div>
+            <div class="stat"><strong id="st-tracks">0</strong><span>Tracks indexed</span></div>
+          </div>
+          <div class="actions-row">
+            <button type="button" class="btn-mini" id="btn-export">Export favorites</button>
+            <button type="button" class="btn-mini" id="btn-clear-favs">Clear favorites</button>
+          </div>
+        </section>
+
+        <section class="panel">
+          <h2>Account</h2>
+          <div class="set-row">
+            <div><div class="set-name">Sign out</div><div class="set-desc">Back to guest mode on this device</div></div>
+            <button type="button" class="btn-mini" id="btn-signout">Sign out</button>
+          </div>
+          <div class="set-row">
+            <div><div class="set-name">Erase all local data</div><div class="set-desc">Pass, favorites, library and preferences</div></div>
+            <button type="button" class="btn-mini danger" id="btn-erase">Erase</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="playlists.js?v=3"></script>
+  <script>
+    (function () {
+      var LS_USER = 'shuimo.user.v1';
+      var toast = document.getElementById('toast');
+      var toastTimer = null;
+      function say(msg) {
+        toast.textContent = msg; toast.classList.add('show');
+        clearTimeout(toastTimer); toastTimer = setTimeout(function () { toast.classList.remove('show'); }, 2200);
+      }
+
+      /* ---- profile: real user, or a clearly-marked demo preview ---- */
+      var user = null, preview = false;
+      try { user = JSON.parse(localStorage.getItem(LS_USER) || 'null'); } catch (e) {}
+      if (!user) {
+        preview = true;
+        user = { name: 'Charlie', email: 'charlie@shuimo.studio', provider: 'google' };
+        document.getElementById('pf-note').hidden = false;
+      }
+      function initials(n) { return (n || '?').trim().charAt(0).toUpperCase() || '?'; }
+      function paintProfile() {
+        document.getElementById('pf-name').textContent = user.name || 'Studio guest';
+        document.getElementById('pf-email').textContent = user.email || 'no email on file';
+        document.getElementById('pf-avatar').innerHTML = user.avatar
+          ? '<img src="' + user.avatar + '" alt="" />' : initials(user.name);
+        document.getElementById('pf-provider').textContent = user.provider === 'google' ? 'Google' : 'Studio pass';
+        document.getElementById('in-name').value = user.name || '';
+        document.getElementById('in-email').value = user.email || '';
+        document.getElementById('pw-desc').textContent = user.pass ? 'Set · hashed on this device' : 'Not set';
+        document.getElementById('in-pass').value = '';
+      }
+      paintProfile();
+
+      /* ---- playback prefs ---- */
+      var resumeBox = document.getElementById('opt-resume');
+      var panelBox = document.getElementById('opt-panel');
+      try { resumeBox.checked = localStorage.getItem('shuimo.resume.v1') !== '0'; } catch (e) { resumeBox.checked = true; }
+      try {
+        var panels = JSON.parse(localStorage.getItem('shuimo.panels.v3') || '{}');
+        panelBox.checked = panels.right !== false;
+      } catch (e) { panelBox.checked = true; }
+      resumeBox.addEventListener('change', function () {
+        try { localStorage.setItem('shuimo.resume.v1', resumeBox.checked ? '1' : '0'); } catch (e) {}
+        say(resumeBox.checked ? 'Resume playback on' : 'Resume playback off');
+      });
+      panelBox.addEventListener('change', function () {
+        try {
+          var p = JSON.parse(localStorage.getItem('shuimo.panels.v3') || '{}');
+          p.right = panelBox.checked;
+          localStorage.setItem('shuimo.panels.v3', JSON.stringify(p));
+        } catch (e) {}
+        say('Drawer preference saved');
+      });
+
+      /* ---- library stats ---- */
+      var favs = {};
+      try { favs = JSON.parse(localStorage.getItem('shuimo.favs.v1') || '{}') || {}; } catch (e) {}
+      var lib = null;
+      try { lib = JSON.parse(localStorage.getItem('inkbot.busic.library.v2') || 'null'); } catch (e) {}
+      var tapes = (lib && lib.playlists) ? lib.playlists.length : 0;
+      var tracks = 0;
+      (lib && lib.playlists || []).forEach(function (p) { tracks += (p.tracks || []).length; });
+      var pls = window.SHUIMO_PLAYLISTS || [];
+      document.getElementById('st-favs').textContent = Object.keys(favs).length;
+      document.getElementById('st-tapes').textContent = tapes;
+      document.getElementById('st-tracks').textContent = tracks + ' / ' + pls.reduce(function (s, p) { return s + (p.count || 0); }, 0);
+
+      /* ---- your music: liked songs, saved tapes, recently played ---- */
+      var plById = {};
+      pls.forEach(function (p) { plById[p.id] = p; });
+      function catId(pid) { return String(pid || '').replace(/^web-/, ''); }
+      document.getElementById('mh-liked-count').textContent = Object.keys(favs).length + ' song' + (Object.keys(favs).length === 1 ? '' : 's');
+
+      var plFavs = {};
+      try { plFavs = JSON.parse(localStorage.getItem('shuimo.plfavs.v1') || '{}') || {}; } catch (e) {}
+      var savedIds = Object.keys(plFavs).filter(function (id) { return plById[id]; });
+      var savedRow = document.getElementById('mh-saved-row');
+      if (savedIds.length) {
+        savedRow.hidden = false;
+        document.getElementById('mh-saved-list').textContent = savedIds.map(function (id) { return plById[id].title; }).join(' · ');
+      }
+
+      var recent = [];
+      try { recent = JSON.parse(localStorage.getItem('shuimo.recent.v1') || '[]') || []; } catch (e) {}
+      var recentRow = document.getElementById('mh-recent-row');
+      if (recent.length) {
+        recentRow.hidden = false;
+        document.getElementById('mh-recent-list').textContent = recent.slice(0, 3).map(function (r) {
+          var pl = plById[catId(r.pid)];
+          return (r.title || 'Unknown') + (pl ? ' · ' + pl.title : '');
+        }).join('  /  ');
+      }
+
+      /* playback handoff diagnostics (written by the app shim on every
+         page-to-page music carry-over) — helps spot where a drop happens */
+      var npLog = [];
+      try { npLog = JSON.parse(localStorage.getItem('shuimo.np.log') || '[]') || []; } catch (e) {}
+      var handoffRow = document.getElementById('mh-handoff-row');
+      if (npLog.length) {
+        handoffRow.hidden = false;
+        document.getElementById('mh-handoff-list').textContent = npLog.slice(0, 3).map(function (ev) {
+          var d = new Date(ev.t);
+          var hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2) + ':' + ('0' + d.getSeconds()).slice(-2);
+          return hh + ' ' + ev.m;
+        }).join('  ·  ');
+      }
+
+      /* ---- actions ---- */
+      function hashPass(s) {
+        if (window.crypto && crypto.subtle) {
+          return crypto.subtle.digest('SHA-256', new TextEncoder().encode('shuimo:' + s))
+            .then(function (buf) {
+              return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+            });
+        }
+        var h = 5381;
+        for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+        return Promise.resolve('fnv' + h.toString(16));
+      }
+      /* keep the sign-up account registry in sync so the new password also
+         works on the playlist sign-in screen */
+      var LS_ACCOUNTS = 'shuimo.accounts.v1';
+      function loadAccounts() { try { return JSON.parse(localStorage.getItem(LS_ACCOUNTS)) || {}; } catch (e) { return {}; } }
+      function saveAccounts(a) { try { localStorage.setItem(LS_ACCOUNTS, JSON.stringify(a)); } catch (e) {} }
+      document.getElementById('btn-save-profile').addEventListener('click', async function () {
+        var name = document.getElementById('in-name').value.trim();
+        var email = document.getElementById('in-email').value.trim();
+        var pass = document.getElementById('in-pass').value;
+        if (!name) { say('Display name is required'); return; }
+        user = { name: name.slice(0, 24), email: email.slice(0, 120), provider: user.provider || 'local', avatar: user.avatar || '', pass: user.pass || '' };
+        if (pass) user.pass = await hashPass(pass.slice(0, 128));
+        if (pass && email) {
+          var k = email.toLowerCase(), accs = loadAccounts();
+          accs[k] = { name: name.slice(0, 24), hash: user.pass, created: (accs[k] && accs[k].created) || Date.now() };
+          saveAccounts(accs);
+        }
+        preview = false;
+        try { localStorage.setItem(LS_USER, JSON.stringify(user)); } catch (e) {}
+        paintProfile();
+        document.getElementById('pf-note').hidden = true;
+        say(pass ? 'Profile + password saved' : 'Profile saved');
+      });
+      document.getElementById('btn-export').addEventListener('click', function () {
+        var blob = new Blob([JSON.stringify({ exported: new Date().toISOString(), favorites: Object.keys(favs) }, null, 2)], { type: 'application/json' });
+        var a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = 'shuimo-favorites.json'; a.click();
+        URL.revokeObjectURL(a.href);
+        say('Favorites exported');
+      });
+      document.getElementById('btn-clear-favs').addEventListener('click', function () {
+        try { localStorage.removeItem('shuimo.favs.v1'); } catch (e) {}
+        favs = {};
+        document.getElementById('st-favs').textContent = '0';
+        say('Favorites cleared');
+      });
+      document.getElementById('btn-signout').addEventListener('click', function () {
+        try { localStorage.removeItem(LS_USER); } catch (e) {}
+        location.href = 'playlist.html';
+      });
+      document.getElementById('btn-erase').addEventListener('click', function () {
+        if (!confirm('Erase ALL local Shuimo data on this device? This cannot be undone.')) return;
+        ['shuimo.user.v1','shuimo.accounts.v1','shuimo.favs.v1','shuimo.plfavs.v1','shuimo.np.v1','shuimo.np.log','shuimo.bgm.off','shuimo.recent.v1','shuimo.resume.v1','shuimo.lamp.v1','shuimo.panels.v3','shuimo.layout.v1','inkbot.busic.library.v2','inkbot.tab.v1'].forEach(function (k) {
+          try { localStorage.removeItem(k); } catch (e) {}
+        });
+        say('Local data erased');
+        setTimeout(function () { location.href = 'playlist.html'; }, 900);
+      });
+    })();
+  </script>
+</body>
+</html>

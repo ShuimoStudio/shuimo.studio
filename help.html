@@ -1,0 +1,1379 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ink Bot Lite Help · Shuimo Studio</title>
+  <meta name="description" content="Installation, controls, features, version notes, and troubleshooting for Ink Bot Lite on macOS." />
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="canonical" href="https://www.shuimo.studio/help.html" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('shuimo.theme.v1');
+        document.documentElement.dataset.theme = (t === 'light' || t === 'dark') ? t : 'dark';
+      } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+    })();
+  </script>
+  <link rel="stylesheet" href="styles.css?v=14" />
+  <style>
+    .help-page main {
+      padding-bottom: 80px;
+    }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 300;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: var(--ink);
+      color: var(--bg);
+      transform: translateY(-160%);
+      transition: transform 0.2s ease;
+    }
+
+    .skip-link:focus {
+      transform: translateY(0);
+    }
+
+    .help-page :focus-visible {
+      outline: 2px solid var(--ink);
+      outline-offset: 3px;
+    }
+
+    .help-page .nav-toggle {
+      width: 44px;
+      height: 44px;
+    }
+
+    .help-page .header-inner.nav-open .site-nav {
+      background: var(--bg);
+    }
+
+    .help-page .brand,
+    .help-page .site-nav a {
+      min-height: 44px;
+    }
+
+    .help-page .site-nav a {
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .help-page .hw-toggle,
+    .help-page .header-controls .btn {
+      min-height: 44px;
+    }
+
+    .help-page .hw-toggle {
+      min-width: 44px;
+      justify-content: center;
+    }
+
+    .help-hero {
+      padding: 70px 0 48px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .help-hero-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.35fr) minmax(280px, 0.65fr);
+      align-items: end;
+      gap: 56px;
+    }
+
+    .help-version-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .help-chip {
+      display: inline-flex;
+      align-items: center;
+      min-height: 28px;
+      padding: 3px 10px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      background: var(--pill-bg);
+      color: var(--sub);
+      font-size: 11.5px;
+      letter-spacing: 0.04em;
+    }
+
+    .help-hero h1 {
+      max-width: 13ch;
+      font-family: var(--serif);
+      font-size: clamp(40px, 5.6vw, 68px);
+      font-weight: 700;
+      line-height: 1.04;
+      letter-spacing: -0.045em;
+    }
+
+    .help-lede {
+      max-width: 62ch;
+      margin-top: 22px;
+      color: var(--sub);
+      font-size: 17px;
+      line-height: 1.75;
+    }
+
+    .help-hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 28px;
+    }
+
+    .quick-start {
+      padding: 24px;
+      border: 1px solid var(--line-strong);
+      border-radius: 18px;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .quick-start h2 {
+      margin-bottom: 14px;
+      font-size: 15px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .quick-start ol {
+      display: grid;
+      gap: 12px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+      counter-reset: quick;
+    }
+
+    .quick-start li {
+      display: grid;
+      grid-template-columns: 26px minmax(0, 1fr);
+      gap: 10px;
+      color: var(--sub);
+      font-size: 14px;
+      line-height: 1.55;
+      counter-increment: quick;
+    }
+
+    .quick-start li::before {
+      content: counter(quick, decimal-leading-zero);
+      color: var(--faint);
+      font-size: 11px;
+      line-height: 1.9;
+    }
+
+    .help-layout {
+      display: grid;
+      grid-template-columns: 210px minmax(0, 1fr);
+      gap: 64px;
+      padding-top: 48px;
+    }
+
+    .help-toc {
+      position: sticky;
+      top: 108px;
+      align-self: start;
+    }
+
+    .help-toc h2 {
+      margin: 0 0 10px 12px;
+      color: var(--faint);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .help-toc nav {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .help-toc a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 6px 12px;
+      border-left: 1px solid var(--line);
+      color: var(--sub);
+      font-size: 13.5px;
+      transition: color 0.2s ease, border-color 0.2s ease, background-color 0.2s ease;
+    }
+
+    .help-toc a:hover,
+    .help-toc a[aria-current="location"] {
+      border-left-color: var(--ink);
+      background: var(--pill-bg);
+      color: var(--ink);
+    }
+
+    .help-content {
+      min-width: 0;
+    }
+
+    .help-section {
+      padding-bottom: 42px;
+      margin-bottom: 42px;
+      border-bottom: 1px solid var(--line);
+      scroll-margin-top: 108px;
+    }
+
+    .help-section:last-child {
+      margin-bottom: 0;
+      border-bottom: 0;
+    }
+
+    .help-section h2 {
+      margin-bottom: 16px;
+      font-family: var(--serif);
+      font-size: clamp(26px, 3.1vw, 36px);
+      font-weight: 700;
+      line-height: 1.18;
+      letter-spacing: -0.025em;
+    }
+
+    .help-section .section-kicker {
+      color: var(--faint);
+    }
+
+    .help-section h3 {
+      margin: 26px 0 8px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .help-section p,
+    .help-section li {
+      color: var(--sub);
+      line-height: 1.78;
+    }
+
+    .help-section p + p,
+    .help-section p + ul,
+    .help-section p + ol,
+    .help-section ul + p,
+    .help-section ol + p {
+      margin-top: 14px;
+    }
+
+    .help-section ul,
+    .help-section ol {
+      display: grid;
+      gap: 8px;
+      margin-top: 14px;
+      padding-left: 22px;
+    }
+
+    .help-section strong {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .help-section a:not(.btn) {
+      color: var(--ink);
+      text-decoration: underline;
+      text-decoration-color: var(--line-strong);
+      text-underline-offset: 4px;
+    }
+
+    .help-section a:not(.btn):hover {
+      text-decoration-color: var(--ink);
+    }
+
+    .help-section code {
+      padding: 2px 6px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--pill-bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 0.9em;
+      overflow-wrap: anywhere;
+    }
+
+    .help-callout {
+      margin: 22px 0;
+      padding: 16px 18px;
+      border-left: 2px solid var(--ink);
+      border-radius: 0 12px 12px 0;
+      background: var(--bg-card);
+    }
+
+    .help-callout p {
+      margin: 0;
+      color: var(--sub);
+      font-size: 14px;
+    }
+
+    .help-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .help-card {
+      padding: 20px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: var(--bg-card);
+    }
+
+    .help-card h3 {
+      margin: 0 0 8px;
+      font-size: 15px;
+    }
+
+    .help-card p {
+      margin: 0;
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .help-shot {
+      margin: 24px 0 0;
+    }
+
+    .help-shot img {
+      display: block;
+      width: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      background: var(--bg-card);
+      box-shadow: var(--shadow-card);
+    }
+
+    .help-shot figcaption {
+      margin-top: 10px;
+      color: var(--faint);
+      font-size: 12.5px;
+      letter-spacing: 0.04em;
+      text-align: center;
+    }
+
+    .help-shot-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+      margin-top: 24px;
+    }
+
+    .help-shot-grid .help-shot {
+      margin-top: 0;
+    }
+
+    @media (max-width: 640px) {
+      .help-shot-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+
+    .help-table {
+      width: 100%;
+      margin-top: 18px;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+
+    .help-table th,
+    .help-table td {
+      padding: 12px 10px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    .help-table th {
+      color: var(--faint);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .help-table td {
+      color: var(--sub);
+    }
+
+    .help-table td:first-child {
+      color: var(--ink);
+      font-weight: 700;
+    }
+
+    .help-steps {
+      counter-reset: step;
+      margin-top: 20px;
+      padding: 0 !important;
+      list-style: none;
+    }
+
+    .help-steps li {
+      position: relative;
+      padding-left: 42px;
+      counter-increment: step;
+    }
+
+    .help-steps li::before {
+      content: counter(step, decimal-leading-zero);
+      position: absolute;
+      top: 1px;
+      left: 0;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 28px;
+      height: 28px;
+      border: 1px solid var(--line-strong);
+      border-radius: 50%;
+      color: var(--ink);
+      font-size: 11px;
+    }
+
+    .shortcut-list {
+      display: grid;
+      gap: 0;
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .shortcut-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+      color: var(--sub);
+      font-size: 14px;
+    }
+
+    .shortcut-keys {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 5px;
+    }
+
+    kbd {
+      min-width: 28px;
+      padding: 3px 8px;
+      border: 1px solid var(--line-strong);
+      border-bottom-width: 2px;
+      border-radius: 6px;
+      background: var(--pill-bg);
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 12px;
+      text-align: center;
+    }
+
+    .version-entry {
+      display: grid;
+      grid-template-columns: 92px minmax(0, 1fr);
+      gap: 20px;
+      padding: 20px 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .version-entry:first-of-type {
+      margin-top: 20px;
+    }
+
+    .version-number {
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .version-entry h3 {
+      margin: 0 0 8px;
+    }
+
+    .version-entry ul {
+      margin-top: 0;
+    }
+
+    .faq {
+      margin-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+
+    .faq details {
+      border-bottom: 1px solid var(--line);
+    }
+
+    .faq summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 54px;
+      padding: 12px 0;
+      color: var(--ink);
+      font-size: 14.5px;
+      font-weight: 700;
+      cursor: pointer;
+      list-style: none;
+    }
+
+    .faq summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq summary::after {
+      content: "+";
+      color: var(--muted);
+      font-size: 20px;
+      font-weight: 400;
+    }
+
+    .faq details[open] summary::after {
+      content: "−";
+    }
+
+    .faq details p {
+      padding: 0 28px 18px 0;
+      font-size: 14px;
+    }
+
+    .help-endnote {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      background: var(--bg-card);
+    }
+
+    .help-endnote p {
+      max-width: 52ch;
+      margin: 0;
+      font-size: 14px;
+    }
+
+    @media (max-width: 900px) {
+      .help-hero {
+        padding-top: 48px;
+      }
+
+      .help-hero-grid,
+      .help-layout {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .help-hero-grid {
+        gap: 30px;
+      }
+
+      .quick-start {
+        max-width: 620px;
+      }
+
+      .help-layout {
+        gap: 30px;
+        padding-top: 30px;
+      }
+
+      .help-section {
+        scroll-margin-top: 150px;
+      }
+
+      .help-toc {
+        position: static;
+      }
+
+      .help-toc h2 {
+        margin-left: 0;
+      }
+
+      .help-toc nav {
+        flex-direction: row;
+        gap: 6px;
+        padding-bottom: 8px;
+        overflow-x: auto;
+        scrollbar-width: thin;
+      }
+
+      .help-toc a {
+        flex: 0 0 auto;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        white-space: nowrap;
+      }
+
+      .help-toc a:hover,
+      .help-toc a[aria-current="location"] {
+        border-color: var(--line-strong);
+      }
+    }
+
+    @media (max-width: 640px) {
+      .help-hero {
+        padding: 38px 0 34px;
+      }
+
+      .help-hero h1 {
+        font-size: clamp(36px, 11vw, 48px);
+      }
+
+      .help-lede {
+        font-size: 15.5px;
+      }
+
+      .help-grid {
+        grid-template-columns: minmax(0, 1fr);
+      }
+
+      .help-table {
+        display: block;
+        overflow-x: auto;
+      }
+
+      .version-entry {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 6px;
+      }
+
+      .shortcut-row,
+      .help-endnote {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+
+      .shortcut-keys {
+        justify-content: flex-start;
+      }
+    }
+
+    @media (max-width: 360px) {
+      .help-page .brand-text {
+        display: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .skip-link,
+      .help-toc a {
+        transition: none;
+      }
+    }
+  </style>
+</head>
+<body class="help-page">
+  <a class="skip-link" href="#help-content">Skip to help content</a>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="index.html" class="brand" aria-label="Shuimo Studio Home">
+        <img src="assets/logo-circle.png" alt="Shuimo Studio Miles Emblem" class="brand-logo" width="36" height="36" />
+        <span class="brand-text"><strong>Shuimo Studio</strong></span>
+      </a>
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="index.html">Home</a>
+        <a href="index.html#ink-bot">Ink Bot</a>
+        <a href="playlist.html" class="nav-playlist">Playlist</a>
+        <a href="help.html" aria-current="page">Help</a>
+      </nav>
+      <div class="header-controls">
+        <button type="button" class="hw-toggle" id="theme-toggle" title="Switch Dark Ink / Rice Paper" aria-label="Switch Dark Ink or Rice Paper theme" aria-pressed="false">
+          <span class="hw-dot theme-dot"></span>
+          <span class="hw-label" id="theme-label">Ink</span>
+        </button>
+        <a href="index.html#download" class="btn btn-sm btn-primary">Download</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="help-content" tabindex="-1">
+    <section class="help-hero" aria-labelledby="help-title">
+      <div class="container help-hero-grid">
+        <div>
+          <div class="help-version-row">
+            <span class="help-chip">INK BOT LITE</span>
+            <span class="help-chip">v1.3.1</span>
+            <span class="help-chip">macOS 13+</span>
+          </div>
+          <h1 id="help-title">A small companion, at your pace.</h1>
+          <p class="help-lede">Everything you need to install, update, and remove Ink Bot Lite, meet its controls, and settle into the music, chat, games, and quiet moments.</p>
+          <div class="help-hero-actions">
+            <a href="index.html#download" class="btn btn-primary btn-lg">Download for Mac</a>
+            <a href="#install" class="btn btn-outline btn-lg">Start with installation</a>
+          </div>
+        </div>
+        <aside class="quick-start" aria-labelledby="quick-start-title">
+          <h2 id="quick-start-title">The short version</h2>
+          <ol>
+            <li>Confirm your Mac runs macOS 13 or later.</li>
+            <li>Choose Apple Silicon or Intel on the Download page.</li>
+            <li>Open the installer and follow the macOS prompts.</li>
+            <li>Launch Ink Bot Lite from Applications.</li>
+          </ol>
+        </aside>
+      </div>
+    </section>
+
+    <div class="container help-layout">
+      <aside class="help-toc" aria-label="On this page">
+        <h2>On this page</h2>
+        <nav>
+          <a href="#install">Installation</a>
+          <a href="#update">Updating</a>
+          <a href="#uninstall">Uninstalling</a>
+          <a href="#interface">Meet the app</a>
+          <a href="#music">Music</a>
+          <a href="#opening">Opening hexagram</a>
+          <a href="#games">Pocket games</a>
+          <a href="#chat">Chat &amp; Cyrabit</a>
+          <a href="#options">Option settings</a>
+          <a href="#quiet">Lamp &amp; rest</a>
+          <a href="#shortcuts">Shortcuts</a>
+          <a href="#reset">Reset data</a>
+          <a href="#history">Version notes</a>
+          <a href="#troubleshooting">Troubleshooting</a>
+        </nav>
+      </aside>
+
+      <div class="help-content">
+        <section class="help-section" id="install" aria-labelledby="install-title">
+          <span class="section-kicker">01 · GETTING STARTED</span>
+          <h2 id="install-title">Install the right Mac build.</h2>
+          <p>Ink Bot Lite is a macOS app. Both current installers require <strong>macOS 13.0 or later</strong>. Windows and Linux downloads are paused while those editions are being prepared.</p>
+
+          <table class="help-table">
+            <thead>
+              <tr><th scope="col">Your Mac</th><th scope="col">Installer</th><th scope="col">Size</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>Apple Silicon</td><td><code>Ink-Bot-Lite-1.3.1-mac.pkg</code></td><td>About 182 MB</td></tr>
+              <tr><td>Intel</td><td><code>Ink-Bot-Lite-1.3.1-mac-intel.pkg</code></td><td>About 183 MB</td></tr>
+            </tbody>
+          </table>
+
+          <p>Not sure which one you need? Open the Apple menu → <strong>About This Mac</strong>. Look for “Apple M…” under Chip, or “Intel…” under Processor.</p>
+
+          <h3>Install and open</h3>
+          <ol class="help-steps">
+            <li><strong>Download</strong> the matching installer from the <a href="index.html#download">Download page</a>.</li>
+            <li><strong>Open the <code>.pkg</code> file</strong> and follow the installer prompts.</li>
+            <li><strong>Open Ink Bot Lite</strong> from Applications or Launchpad.</li>
+            <li><strong>Allow the first click</strong> to wake the app. Audio starts after that interaction, as required by macOS and browsers.</li>
+            <li><strong>Follow or skip the first-run tour.</strong> Click <strong>Skip</strong> or press <kbd>Esc</kbd> to leave it; it appears only once.</li>
+          </ol>
+
+          <div class="help-callout">
+            <p><strong>If macOS says the app cannot be opened:</strong> the current installer is unsigned and the app is ad-hoc signed. In Applications, right-click <strong>Ink Bot Lite</strong> → <strong>Open</strong> → <strong>Open</strong>. As a fallback, run <code>xattr -dr com.apple.quarantine "/Applications/Ink Bot Lite.app"</code> in Terminal.</p>
+          </div>
+
+          <h3>Verify the download</h3>
+          <p>Apple has not notarized the preview, so you can compare your download with the checksum published on the <a href="https://github.com/ShuimoStudio/ink-bot-lite-releases/releases/tag/v1.3.1" target="_blank" rel="noopener">v1.3.1 release page</a>. Open Terminal and run the command for your installer, then compare the result with <code>SHA256SUMS.txt</code>.</p>
+          <ul>
+            <li>Apple Silicon: <code>shasum -a 256 ~/Downloads/Ink-Bot-Lite-1.3.1-mac.pkg</code></li>
+            <li>Intel: <code>shasum -a 256 ~/Downloads/Ink-Bot-Lite-1.3.1-mac-intel.pkg</code></li>
+          </ul>
+        </section>
+
+        <section class="help-section" id="update" aria-labelledby="update-title">
+          <span class="section-kicker">02 · MAINTENANCE</span>
+          <h2 id="update-title">Update by reinstalling.</h2>
+          <p>Ink Bot Lite v1.3.1 has <strong>no in-app updater</strong>. A new version is installed by downloading its Mac package and running the installer over the existing app.</p>
+          <ol class="help-steps">
+            <li><strong>Export anything you need from Chat.</strong> Use <strong>Option → Export</strong> or <kbd>⌘</kbd><kbd>S</kbd> to save a Markdown copy of the visible conversation.</li>
+            <li><strong>Download the new installer</strong> for the same processor from the <a href="index.html#download">Download page</a>. Apple Silicon and Intel packages are not interchangeable.</li>
+            <li><strong>Quit Ink Bot Lite</strong> with <kbd>⌘</kbd><kbd>Q</kbd>.</li>
+            <li><strong>Open the new <code>.pkg</code></strong> and follow the macOS prompts. The installer replaces the app in Applications.</li>
+            <li><strong>Reopen Ink Bot Lite</strong> and check the version in the package filename or in Finder: select the app → <strong>File → Get Info</strong>.</li>
+          </ol>
+          <div class="help-callout">
+            <p>Settings, Cyrabit memory, and <code>~/Music/Busic Player</code> are stored outside the app bundle, so a normal update does not intentionally erase them. The legacy v1.1.0 label inside Option is not a reliable update indicator.</p>
+          </div>
+          <h3>If the update will not install</h3>
+          <p>Confirm the package matches your Mac’s processor and that macOS is version 13 or later. If an older copy appears damaged, use the <a href="#reset">reset steps</a> only after exporting your work, then reinstall a checksum-verified package. Turn off <strong>Login item</strong> before removing an app that is no longer available in Applications.</p>
+        </section>
+
+        <section class="help-section" id="uninstall" aria-labelledby="uninstall-title">
+          <span class="section-kicker">03 · MAINTENANCE</span>
+          <h2 id="uninstall-title">Remove the app, keep your choices.</h2>
+          <ol class="help-steps">
+            <li><strong>Quit Ink Bot Lite</strong> with <kbd>⌘</kbd><kbd>Q</kbd>.</li>
+            <li><strong>Turn off Login item</strong> in Option, or open macOS <strong>System Settings → General → Login Items</strong> and remove Ink Bot Lite from the list.</li>
+            <li><strong>Move <code>/Applications/Ink Bot Lite.app</code> to the Trash.</strong> The app bundle can now be restored from the Trash until you empty it.</li>
+            <li><strong>Keep your personal files unless you truly want them gone.</strong> Music lives in <code>~/Music/Busic Player</code>; voice memos and exported chat files live wherever you saved them, including the Desktop.</li>
+          </ol>
+          <h3>Optional leftover app data</h3>
+          <p>Moving the app to the Trash does not remove every app-created file. If you are permanently removing Ink Bot Lite, export anything you need first, then look for these app-specific items. Some macOS versions may not create all of them.</p>
+          <ul>
+            <li><code>~/Library/Application Support/Ink Bot Lite</code> — Google identity, local profile data, and optional OAuth configuration.</li>
+            <li><code>~/Library/WebKit/com.shuimo.inkbotlite</code> — WebView website data, when present.</li>
+            <li><code>~/Library/Caches/com.shuimo.inkbotlite</code> — rebuildable app cache, when present.</li>
+            <li><code>~/Library/Preferences/com.shuimo.inkbotlite.plist</code> — native preferences.</li>
+            <li><code>~/Library/Saved Application State/com.shuimo.inkbotlite.savedState</code> — saved window state, when present.</li>
+          </ul>
+          <div class="help-callout">
+            <p><strong>Do not delete <code>~/Music/Busic Player</code> by accident.</strong> It contains imported and downloaded music. Moving leftover app data to the Trash is reversible until the Trash is emptied; empty it only after confirming that you no longer need those files.</p>
+          </div>
+        </section>
+
+        <section class="help-section" id="interface" aria-labelledby="interface-title">
+          <span class="section-kicker">04 · THE COMPANION</span>
+          <h2 id="interface-title">Meet your Ink Bot.</h2>
+          <p>Ink Bot Lite is a compact desktop companion with four pages: <strong>Chat</strong>, <strong>Music</strong>, <strong>Game</strong>, and <strong>Option</strong>. The installer is larger because it includes the bundled music.</p>
+          <div class="help-grid">
+            <article class="help-card">
+              <h3>Chat</h3>
+              <p>Ask questions, attach an image, read replies aloud, and import or export a Markdown chat log.</p>
+            </article>
+            <article class="help-card">
+              <h3>Music</h3>
+              <p>The Busic cassette deck plays your local files and supported web audio links.</p>
+            </article>
+            <article class="help-card">
+              <h3>Game</h3>
+              <p>Twelve small canvas games, from Snake and 2048 to Sudoku, Brick Break, and Ink Maze.</p>
+            </article>
+            <article class="help-card">
+              <h3>Option</h3>
+              <p>Google account, chat import/export, music tools, launch-at-login, prompt style, and text settings.</p>
+            </article>
+          </div>
+          <h3>The body controls</h3>
+          <ul>
+            <li><strong>LED face:</strong> 81 expressions, idle scenes, and a slow wake-up animation when you return.</li>
+            <li><strong>Light / Dark:</strong> the left-hand body switch changes the theme and remembers your choice.</li>
+            <li><strong>Night lamp:</strong> the right-hand light adds a warm glow in Dark Mode.</li>
+            <li><strong>Rest reminder:</strong> click the centre coin, choose 10–60 minutes, then leave it for three seconds to start the countdown.</li>
+            <li><strong>Full height:</strong> double-click an empty part of the body to fill the screen height without widening it.</li>
+          </ul>
+        </section>
+
+        <section class="help-section" id="music" aria-labelledby="music-title">
+          <span class="section-kicker">05 · MUSIC</span>
+          <h2 id="music-title">Put a tape on.</h2>
+          <p>Open the <strong>Music</strong> page to reach the Busic cassette deck. The current Mac build bundles <strong>Trio One</strong>, a set of <strong>20 jazz tracks</strong>. The wider Shuimo Studio catalog is available on the <a href="playlist.html">Playlist page</a>.</p>
+
+          <h3>Lists and imports</h3>
+          <ul>
+            <li><strong>Bundled playlists:</strong> use the down-arrow sync control to check for updates to playlists already installed from the app bundle.</li>
+            <li><strong>My Music:</strong> use the up-arrow or <strong>LIBRARY → LOCAL FILES</strong> to import local songs or folders.</li>
+            <li><strong>Web links:</strong> paste direct MP3, M4A, or WAV links; M3U, PLS, or XSPF playlists; or pages that link to audio.</li>
+            <li><strong>Replacement rule:</strong> a new import replaces the current list’s tracks rather than appending to them.</li>
+            <li><strong>Playlists:</strong> click the tape or press <kbd>E</kbd> to open the library; the library panel can create additional lists.</li>
+          </ul>
+
+          <h3>Sound and screen</h3>
+          <ul>
+            <li><strong>Transport:</strong> previous, play, next, and pause. Play resumes from the same position.</li>
+            <li><strong>EQ:</strong> the three square buttons isolate one frequency range at a time: <strong>Lows only</strong>, <strong>Mids only</strong>, or <strong>Highs only</strong>. Tap the active button again for full range.</li>
+            <li><strong>Lo-fi noise:</strong> add vinyl crackle with the noise switch or <kbd>N</kbd>.</li>
+            <li><strong>Visualizer:</strong> cycle the 18 screen scenes with <kbd>V</kbd>; <kbd>F</kbd> changes the screen atmosphere level. Some scenes set the mood for you: <strong>AQUARIUM</strong> solos the lows, <strong>SLEEPY CAT</strong> solos the highs, and <strong>VINYL</strong> and <strong>CAMPFIRE</strong> add crackle automatically.</li>
+            <li><strong>Cassette labels:</strong> 81 Qimen-inspired labels cycle as the music changes.</li>
+            <li><strong>Voice memo:</strong> with Lo-fi noise on, click <strong>REC</strong> to record from the current microphone to the Desktop. With noise off, REC flips the screen. The <kbd>R</kbd> key always flips the screen.</li>
+          </ul>
+
+          <div class="help-callout">
+            <p>If the deck is silent, check the app volume and macOS output device first. Audio may also wait for your first click because of system autoplay rules.</p>
+          </div>
+
+          <div class="help-shot-grid">
+            <figure class="help-shot">
+              <img src="assets/screens/help-02-music-aquarium.webp" alt="Busic cassette deck showing the AQUARIUM scene with the lows solo engaged" />
+              <figcaption>AQUARIUM — the lows solo themselves.</figcaption>
+            </figure>
+            <figure class="help-shot">
+              <img src="assets/screens/help-03-music-cat.webp" alt="Busic cassette deck showing the SLEEPY CAT scene with the highs solo engaged" />
+              <figcaption>SLEEPY CAT — the highs take over.</figcaption>
+            </figure>
+          </div>
+        </section>
+
+        <section class="help-section" id="opening" aria-labelledby="opening-title">
+          <span class="section-kicker">06 · REFLECTION</span>
+          <h2 id="opening-title">A hexagram for the day.</h2>
+          <p>Each launch opens with a small ink landscape and one line drawn at random from the <strong>64 hexagrams</strong> of the I Ching. It is a quiet opening prompt, not an interactive casting tool: there is no question box or manual draw button in the current Mac app.</p>
+          <p>Read it as a moment for reflection rather than a prediction you must obey. Close the opening view and continue to Chat, Music, Game, or Option.</p>
+        </section>
+
+        <section class="help-section" id="games" aria-labelledby="games-title">
+          <span class="section-kicker">07 · SMALL BREAKS</span>
+          <h2 id="games-title">Twelve pocket games.</h2>
+          <p>Open the <strong>Game</strong> page, choose a title, and play in the screen area. Leaving the Game page does not clear your chat or stop the music.</p>
+          <div class="help-grid">
+            <article class="help-card"><h3>Ink Snake</h3><p>Guide the ink snake, eat, grow, and avoid the walls.</p></article>
+            <article class="help-card"><h3>Block Rain</h3><p>Stack falling blocks and clear complete lines.</p></article>
+            <article class="help-card"><h3>2048</h3><p>Slide numbered tiles and combine matching values.</p></article>
+            <article class="help-card"><h3>Mine Sweep</h3><p>Clear the board using the numbered clues.</p></article>
+            <article class="help-card"><h3>Brick Break</h3><p>Keep the ball in play and break every brick.</p></article>
+            <article class="help-card"><h3>Five in a Row</h3><p>Place stones and line up five before the computer.</p></article>
+            <article class="help-card"><h3>Sudoku</h3><p>Fill the grid so each row, column, and box is complete.</p></article>
+            <article class="help-card"><h3>Memory Cards</h3><p>Turn over cards and remember the ink symbols.</p></article>
+            <article class="help-card"><h3>Flappy Ink</h3><p>Pass through the gaps without touching an edge.</p></article>
+            <article class="help-card"><h3>Box Push</h3><p>Push boxes onto their targets across six levels.</p></article>
+            <article class="help-card"><h3>Star Shooter</h3><p>A compact space-shooting diversion.</p></article>
+            <article class="help-card"><h3>Ink Maze</h3><p>Find the way through a maze that grows as you progress.</p></article>
+          </div>
+          <figure class="help-shot">
+            <img src="assets/screens/help-04-game.webp" alt="Ink Bot game page showing the twelve pocket games" />
+            <figcaption>Twelve pocket games, one tap away.</figcaption>
+          </figure>
+        </section>
+
+        <section class="help-section" id="chat" aria-labelledby="chat-title">
+          <span class="section-kicker">08 · CONVERSATION</span>
+          <h2 id="chat-title">A gentle place to talk.</h2>
+          <p>Ink Bot Lite answers through Google AI Mode. Google sign-in is optional; no Ink Bot account or API key is required.</p>
+          <ol class="help-steps">
+            <li>Open <strong>Chat</strong>, type a message, and press <kbd>Return</kbd> to send. Use <kbd>Shift</kbd> + <kbd>Return</kbd> for a new line.</li>
+            <li>Use the paperclip to attach an image when you want an image-aware reply.</li>
+            <li>Use the read-aloud control or <kbd>⌘</kbd><kbd>R</kbd> to hear the last reply with the Mac’s system voices.</li>
+            <li>Open <strong>Option</strong> to sign in or out, import or export Markdown, adjust the prompt style, or change text size and font.</li>
+          </ol>
+          <h3>Chat logs</h3>
+          <p><strong>Export</strong> saves the visible conversation as a Markdown file. <strong>Import</strong> reads an Ink Bot Markdown log; other text files are imported as a note. Settings and worldview memory stay on this Mac, while the questions you send go to the AI provider answering them.</p>
+          <figure class="help-shot">
+            <img src="assets/screens/help-01-chat.webp" alt="Ink Bot chat showing a question and a local memory reply" />
+            <figcaption>Chat — ask, attach an image, and hear replies aloud.</figcaption>
+          </figure>
+
+          <h3>Who is Cyrabit?</h3>
+          <p><strong>Cyrabit</strong> is Ink Bot Lite’s companion persona and local conversation-rules layer. It is not a separate model or a second app: it checks certain requests on the Mac before they reach Google AI Mode, which then answers ordinary questions.</p>
+          <ul>
+            <li><strong>Local rules:</strong> identity questions, memory commands, privacy guardrails, and abuse responses are handled on-device and are not sent upstream.</li>
+            <li><strong>Memory:</strong> when you are signed in, Cyrabit can remember facts and preferences in app-local storage. Without a reliable signed-in account, long-term memory is off and memory lasts only for the current session.</li>
+            <li><strong>Abuse handling:</strong> abuse aimed at Cyrabit is mirrored back locally. Three strikes trigger a <strong>30-minute</strong> app lock; the third lockout brings a final warning, and further abuse permanently locks chat. That permanent chat lock does not affect Music or Game.</li>
+          </ul>
+
+          <h3>Memory commands</h3>
+          <p>Type one of these commands in Chat. They work locally and do not need an AI provider.</p>
+          <table class="help-table">
+            <thead><tr><th scope="col">Say or type</th><th scope="col">What it does</th></tr></thead>
+            <tbody>
+              <tr><td>“Remember that I…” / “请帮我记住…”</td><td>Saves one fact for the signed-in account.</td></tr>
+              <tr><td>“Forget…” / “忘记…”</td><td>Removes a saved fact that contains the matching words.</td></tr>
+              <tr><td>“What do you remember?” / “你记得什么”</td><td>Lists saved facts and the current familiarity level.</td></tr>
+              <tr><td>“Clear all memories” / “清空所有记忆”</td><td>Clears saved facts, topics, and familiarity.</td></tr>
+            </tbody>
+          </table>
+          <div class="help-callout">
+            <p>Clearing Cyrabit memory does not erase your music, reset Option settings, or clear a chat abuse lock. For those cases, use the <a href="#reset">Reset data</a> steps.</p>
+          </div>
+          <div class="help-callout">
+            <p>Google AI Mode is a web-session integration, not an official Google API. It can change or stop working when Google changes its pages.</p>
+          </div>
+        </section>
+
+        <section class="help-section" id="options" aria-labelledby="options-title">
+          <span class="section-kicker">09 · PREFERENCES</span>
+          <h2 id="options-title">Make Option yours.</h2>
+          <p>Open <strong>Option</strong> or press <kbd>⌘</kbd><kbd>,</kbd>. Changes apply as you adjust them; there is no separate Save button. The AI Prompt saves after a brief pause in typing.</p>
+
+          <h3>Google account</h3>
+          <p><strong>Sign in with Google</strong> connects the Google session used for AI Mode and enables account-specific Cyrabit memory. <strong>Sign out</strong> disconnects the account. This is separate from the website: Ink Bot Lite does not require an Ink Bot account or API key.</p>
+
+          <h3>Quick tools</h3>
+          <table class="help-table">
+            <thead><tr><th scope="col">Control</th><th scope="col">What it does</th></tr></thead>
+            <tbody>
+              <tr><td>Import</td><td>Opens a Markdown chat log for import. This is not a full app-data restore.</td></tr>
+              <tr><td>Export</td><td>Saves the visible chat as Markdown. Use it before an update, reset, or reinstall.</td></tr>
+              <tr><td>Playlist</td><td>Opens Music and the cassette library. The same library opens with <kbd>E</kbd>.</td></tr>
+              <tr><td>Add music</td><td>Opens the music import flow for local files, folders, or supported web links. A new import replaces the active list’s tracks.</td></tr>
+              <tr><td>Download songs</td><td>Exports the current playable playlist as M4A to a folder you choose. The app reports any items it cannot export.</td></tr>
+              <tr><td>Login item</td><td>Turns launch-at-login on or off. It starts the app when you log in; it does not start music by itself.</td></tr>
+            </tbody>
+          </table>
+
+          <h3>Ink Bot</h3>
+          <ul>
+            <li><strong>Relay temperature:</strong> ranges from <strong>10% to 100%</strong>, with <strong>100%</strong> as the default. At 100%, the full answer is passed through. Lower values remove more filler and use a calmer, more factual voice.</li>
+            <li><strong>Ask for Pro:</strong> on by default. It silently adds a request for a more capable answer to questions; the request is not shown in the chat.</li>
+            <li><strong>AI Prompt:</strong> up to <strong>500 characters</strong> describing how Ink Bot should answer, such as “plain words, conclusion first, at most three points.” The character counter shows the limit.</li>
+          </ul>
+
+          <h3>Text</h3>
+          <ul>
+            <li><strong>Size:</strong> ranges from <strong>13 to 24 px</strong>, with <strong>16 px</strong> as the default.</li>
+            <li><strong>Font:</strong> choose <strong>System (SF Pro)</strong>, <strong>Atkinson Hyperlegible</strong>, or <strong>Lexend</strong>. System is the default.</li>
+          </ul>
+          <figure class="help-shot">
+            <img src="assets/screens/help-05-option.webp" alt="Ink Bot Option page with Google account, quick tools, and Ink Bot settings" />
+            <figcaption>Option — account, quick tools, prompt, and text settings.</figcaption>
+          </figure>
+          <div class="help-callout">
+            <p><strong>Permissions are requested only when needed.</strong> The microphone is for voice memos. Declining a permission does not block unrelated features.</p>
+          </div>
+        </section>
+
+        <section class="help-section" id="quiet" aria-labelledby="quiet-title">
+          <span class="section-kicker">10 · QUIET HOURS</span>
+          <h2 id="quiet-title">Lamp and rest.</h2>
+          <h3>Night lamp</h3>
+          <p>The <strong>right-hand body light</strong> toggles the warm night lamp. It is on by default, appears only in Dark Mode, and remembers its state between launches. The <strong>left-hand switch</strong> changes Light/Dark Mode; it does not change the lamp’s saved state.</p>
+
+          <h3>Set a rest reminder</h3>
+          <ol class="help-steps">
+            <li><strong>Click the centre coin once.</strong> Charlie’s avatar flips to a bare alarm icon.</li>
+            <li><strong>Click again to choose 10 minutes.</strong> Further clicks choose 20, 30, 40, 50, then 60 minutes.</li>
+            <li><strong>Leave the coin alone for three seconds.</strong> The countdown then starts and the remaining time appears on the LED display.</li>
+          </ol>
+          <p>Changing the selected duration restarts the three-second confirmation delay. To cancel before the timer rings, keep clicking through 60 minutes; the next click turns the reminder off and brings the avatar back.</p>
+          <h3>When time is up</h3>
+          <p>A soft chime plays and the display cycles through rest reminders. Click the coin or tap the face to silence it. The rest reminder <strong>does not stop the music</strong>, close the app, or lock the screen; it is only a gentle prompt to take a break.</p>
+        </section>
+
+        <section class="help-section" id="shortcuts" aria-labelledby="shortcuts-title">
+          <span class="section-kicker">11 · KEYBOARD</span>
+          <h2 id="shortcuts-title">Useful shortcuts.</h2>
+          <h3>App and chat</h3>
+          <div class="shortcut-list">
+            <div class="shortcut-row"><span>New chat</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>N</kbd></span></div>
+            <div class="shortcut-row"><span>Import Markdown chat</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>O</kbd></span></div>
+            <div class="shortcut-row"><span>Export Markdown chat</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>S</kbd></span></div>
+            <div class="shortcut-row"><span>Read last reply aloud</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>R</kbd></span></div>
+            <div class="shortcut-row"><span>Stop reading</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>.</kbd></span></div>
+            <div class="shortcut-row"><span>Chat / Music / Game / Option</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>1</kbd>–<kbd>4</kbd></span></div>
+            <div class="shortcut-row"><span>Open Option</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>,</kbd></span></div>
+            <div class="shortcut-row"><span>Fill the screen height</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>0</kbd></span></div>
+            <div class="shortcut-row"><span>Minimize / hide / quit</span><span class="shortcut-keys"><kbd>⌘</kbd><kbd>M</kbd><kbd>⌘</kbd><kbd>H</kbd><kbd>⌘</kbd><kbd>Q</kbd></span></div>
+          </div>
+
+          <h3>Music page</h3>
+          <div class="shortcut-list">
+            <div class="shortcut-row"><span>Play / pause</span><span class="shortcut-keys"><kbd>Space</kbd></span></div>
+            <div class="shortcut-row"><span>Previous / next track</span><span class="shortcut-keys"><kbd>←</kbd><kbd>→</kbd></span></div>
+            <div class="shortcut-row"><span>Volume up / down</span><span class="shortcut-keys"><kbd>↑</kbd><kbd>↓</kbd></span></div>
+            <div class="shortcut-row"><span>Flip screen</span><span class="shortcut-keys"><kbd>R</kbd></span></div>
+            <div class="shortcut-row"><span>Voice memo / flip screen (REC button)</span><span class="shortcut-keys"><kbd>REC</kbd></span></div>
+            <div class="shortcut-row"><span>Lo-fi noise</span><span class="shortcut-keys"><kbd>N</kbd></span></div>
+            <div class="shortcut-row"><span>Screen atmosphere</span><span class="shortcut-keys"><kbd>F</kbd></span></div>
+            <div class="shortcut-row"><span>Open playlist library</span><span class="shortcut-keys"><kbd>E</kbd></span></div>
+            <div class="shortcut-row"><span>Play mode</span><span class="shortcut-keys"><kbd>M</kbd></span></div>
+            <div class="shortcut-row"><span>Visualizer scene</span><span class="shortcut-keys"><kbd>V</kbd></span></div>
+            <div class="shortcut-row"><span>Mute</span><span class="shortcut-keys"><kbd>U</kbd></span></div>
+            <div class="shortcut-row"><span>Stop playback</span><span class="shortcut-keys"><kbd>S</kbd></span></div>
+            <div class="shortcut-row"><span>Previous / play-pause / next</span><span class="shortcut-keys"><kbd>F7</kbd><kbd>F8</kbd><kbd>F9</kbd></span></div>
+          </div>
+        </section>
+
+        <section class="help-section" id="reset" aria-labelledby="reset-title">
+          <span class="section-kicker">12 · RECOVERY</span>
+          <h2 id="reset-title">Reset only what you need.</h2>
+          <p>Ink Bot Lite has no one-click “reset all data” button. Use the smallest reset that solves the problem, and export your chat before clearing anything.</p>
+
+          <h3>Restore individual defaults</h3>
+          <ul>
+            <li>Set <strong>Relay temperature</strong> to 100%, turn <strong>Ask for Pro</strong> on, clear the <strong>AI Prompt</strong>, set text size to 16 px, and choose the System font.</li>
+            <li>Turn <strong>Login item</strong> off if you do not want the app to start at login.</li>
+            <li>Use the left body switch for your preferred Light/Dark Mode and the right body light for the lamp.</li>
+            <li>To clear Cyrabit’s memory, type <strong>“Clear all memories”</strong> or <strong>“清空所有记忆”</strong> in Chat.</li>
+          </ul>
+
+          <h3>Clear native preferences</h3>
+          <p>Quit Ink Bot Lite, open Terminal, and run:</p>
+          <p><code>defaults delete com.shuimo.inkbotlite</code></p>
+          <p>This removes the app’s native preferences, including prompt and text settings, saved window placement, and the native abuse-lock state. It does <strong>not</strong> clear WebView website data, Cyrabit’s account-specific memory, Google identity files, or your music library.</p>
+
+          <h3>Full app-data reset</h3>
+          <ol class="help-steps">
+            <li><strong>Export your chat</strong> and back up any music or voice memos you want to keep.</li>
+            <li><strong>Sign out of Google</strong> in Option and turn off <strong>Login item</strong>.</li>
+            <li><strong>Quit Ink Bot Lite</strong> with <kbd>⌘</kbd><kbd>Q</kbd>.</li>
+            <li><strong>Clear native preferences</strong> with <code>defaults delete com.shuimo.inkbotlite</code>.</li>
+            <li><strong>Move the remaining app data to the Trash</strong> if present: <code>~/Library/Application Support/Ink Bot Lite</code> and <code>~/Library/WebKit/com.shuimo.inkbotlite</code>. This removes local profile data, optional OAuth configuration, WebView settings, Cyrabit memory, and the WebView abuse record.</li>
+            <li><strong>Reopen Ink Bot Lite</strong> and complete the first-run setup again. Sign in only if you want account-specific memory.</li>
+          </ol>
+          <div class="help-callout">
+            <p><strong>Keep <code>~/Music/Busic Player</code>.</strong> A settings or app-data reset is not a music-library reset. Move only the app-specific folders listed above, and empty the Trash only after confirming that the reset worked and you no longer need the old data.</p>
+          </div>
+        </section>
+
+        <section class="help-section" id="history" aria-labelledby="history-title">
+          <span class="section-kicker">13 · RELEASE NOTES</span>
+          <h2 id="history-title">Version notes.</h2>
+          <p>This timeline is drawn from the archived README files, changelogs, product notes, and app bundles. Development snapshots are labelled separately from the current public Mac preview.</p>
+
+          <article class="version-entry">
+            <div class="version-number">v1.3.1</div>
+            <div>
+              <h3>Current Mac preview</h3>
+              <ul>
+                <li>Apple Silicon and Intel <code>.pkg</code> installers for macOS 13.0 or later.</li>
+                <li>Corrected package version metadata; the app resources match the v1.3.0 development snapshot.</li>
+                <li>Windows and Linux downloads remain paused.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="version-entry">
+            <div class="version-number">v1.3.0</div>
+            <div>
+              <h3>Development snapshot</h3>
+              <ul>
+                <li>Archived app resources added the Cyrabit rules engine, local worldview memory, Shuimo Studio catalog integration, and intro video.</li>
+                <li>The snapshot’s package metadata still reported v1.2.1, so it is best treated as a development milestone rather than a clean public release.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="version-entry">
+            <div class="version-number">v1.2.1</div>
+            <div>
+              <h3>Development and Chrome materials</h3>
+              <ul>
+                <li>Archived build metadata, a Mac installer, and Chrome store materials used the v1.2.1 label.</li>
+                <li>The full desktop release scope for this label is not documented, so it is not presented here as a clean public release.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="version-entry">
+            <div class="version-number">v1.2.0</div>
+            <div>
+              <h3>Desktop preview</h3>
+              <ul>
+                <li>Anonymous Duck.ai fallback alongside Google AI Mode.</li>
+                <li>One-time permission prompts for microphone, local EQ, and Duck.ai.</li>
+                <li>Expanded Busic library, official-player, and chat import/export workflows.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="version-entry">
+            <div class="version-number">v1.1.0</div>
+            <div>
+              <h3>Companion polish</h3>
+              <ul>
+                <li>Adaptive scaling, redesigned bottom bar, and the scarf-boy rest reminder.</li>
+                <li>Independent Chat, Music, and Game modules; New Chat no longer reloads the page.</li>
+                <li>Media keys, Google account card, lighter lamp treatment, and a new app icon.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="version-entry">
+            <div class="version-number">v1.0.2</div>
+            <div>
+              <h3>Reliability and playback</h3>
+              <ul>
+                <li>Sleep/wake recovery, Google sign-in, and NetEase playlist import.</li>
+                <li>Import replaces the previous list; four play modes; pause resumes in place.</li>
+                <li>System-voice reading, first-run tutorial, Light/Dark switch, night-lamp refinements, and honest M4A export for playable audio.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="version-entry">
+            <div class="version-number">v1.0.1</div>
+            <div>
+              <h3>First maintenance release</h3>
+              <ul>
+                <li>Switched reading aloud to system voices and removed cloud TTS keys.</li>
+                <li>Updated bundle identity, settings layout, and release signing checks.</li>
+              </ul>
+            </div>
+          </article>
+
+          <article class="version-entry">
+            <div class="version-number">v1.0.0</div>
+            <div>
+              <h3>First release</h3>
+              <ul>
+                <li>Initial ink-and-paper companion with LED face, chat, Busic Player, and mini games.</li>
+              </ul>
+            </div>
+          </article>
+
+          <div class="help-callout">
+            <p><strong>A note about the version label:</strong> the current build still contains a legacy “v1.1.0” line at the bottom of Option. The installer filename and macOS package information identify the release as v1.3.1.</p>
+          </div>
+        </section>
+
+        <section class="help-section" id="troubleshooting" aria-labelledby="troubleshooting-title">
+          <span class="section-kicker">14 · WHEN THINGS STAY QUIET</span>
+          <h2 id="troubleshooting-title">Troubleshooting.</h2>
+          <div class="faq">
+            <details>
+              <summary>macOS blocks Ink Bot Lite from opening.</summary>
+              <p>Right-click <strong>Ink Bot Lite</strong> in Applications, choose <strong>Open</strong>, then confirm <strong>Open</strong>. If that still fails, run <code>xattr -dr com.apple.quarantine "/Applications/Ink Bot Lite.app"</code> in Terminal. Only do this for the installer you downloaded from Shuimo Studio, and compare it with the published checksum first.</p>
+            </details>
+            <details>
+              <summary>The installer says it cannot run on this Mac.</summary>
+              <p>Confirm that the Mac runs macOS 13 or later and that you downloaded the matching processor build. Apple M-series Macs use the Apple Silicon installer; Intel Macs use the Intel installer.</p>
+            </details>
+            <details>
+              <summary>Ink Bot Lite keeps crashing or closes by itself.</summary>
+              <p>Choose <strong>Apple menu → Force Quit</strong> (or press <kbd>⌘</kbd><kbd>⌥</kbd><kbd>Esc</kbd>), select Ink Bot Lite, and choose <strong>Force Quit</strong>. Reopen it and note the action that caused the crash. Then confirm macOS 13 or later, check that the startup disk has free space, and reinstall the latest checksum-verified package. If you run the app from an external drive, copy it to Applications and test it there. If crashes continue, start the Mac in Safe Mode and test once before using the <a href="#reset">advanced reset</a>.</p>
+            </details>
+            <details>
+              <summary>The app feels slow, freezes, or stutters.</summary>
+              <p>Quit other audio-heavy apps and open <strong>Activity Monitor</strong> in <code>/Applications/Utilities</code> to check CPU use. Restart Ink Bot Lite, make sure macOS is current, and test with a local audio file instead of an official web player. If the problem began after enabling system-level EQ or recording, turn those features off and test again. A freeze that does not recover can be ended with Force Quit.</p>
+            </details>
+            <details>
+              <summary>Ink Bot Lite uses a lot of memory.</summary>
+              <p>Open <strong>Activity Monitor</strong> and compare the app after a minute of idle use, while music is playing, and while a game is open. Audio decoding, visual effects, and games can raise memory use; there is no single fixed “normal” number for every Mac. If memory keeps growing without levelling off, or the Memory Pressure graph stays red, quit and reopen the app. Reduce background apps and report the steps that reproduce the growth.</p>
+            </details>
+            <details>
+              <summary>The app is stuck after waking from sleep.</summary>
+              <p>Wait a few seconds for Ink Bot Lite to recover its window. If it stays blank or frozen, Force Quit and reopen it. If the app was stored on an external drive, make sure the drive is connected and healthy, or run a copy from Applications instead.</p>
+            </details>
+            <details>
+              <summary>Chat says it is locked.</summary>
+              <p>A timed abuse lock closes the app window and clears when its countdown ends. A permanent chat lock affects only Chat; Music and Game remain available. If you intentionally want to clear the local abuse record, follow the <a href="#reset">Full app-data reset</a> steps after exporting anything you need.</p>
+            </details>
+            <details>
+              <summary>The music does not start.</summary>
+              <p>Click once inside the app, check the deck volume, and check the output device in macOS Sound Settings. Autoplay may be blocked until the first user interaction.</p>
+            </details>
+            <details>
+              <summary>The bundled playlist is empty or will not sync.</summary>
+              <p>The Mac build installs <strong>Trio One</strong> on first launch. Open Music, click the tape or press <kbd>E</kbd>, and confirm that Trio One appears in the library. The sync control re-checks installed official playlists; a remote source, if configured, also needs a working internet connection.</p>
+            </details>
+            <details>
+              <summary>My new import replaced the old songs.</summary>
+              <p>That is the current behaviour: local files, folders, web links, and playlist imports replace the active list. Keep separate playlists when you want to preserve different sets.</p>
+            </details>
+            <details>
+              <summary>Google chat is unavailable.</summary>
+              <p>Google chat depends on your Google session, region, and service limits. If it is unavailable, the offline features remain usable.</p>
+            </details>
+            <details>
+              <summary>The microphone asks for permission.</summary>
+              <p>Ink Bot Lite asks only when you first use voice memos, which save recordings to the Desktop. You can choose “Not now” and keep using the rest of the app.</p>
+            </details>
+            <details>
+              <summary>Option shows v1.1.0, but I installed v1.3.1.</summary>
+              <p>The small brand line in Option is a legacy label in the current build. Use the installer filename or macOS app information to confirm the packaged version.</p>
+            </details>
+            <details>
+              <summary>Where are the Windows and Linux downloads?</summary>
+              <p>Those editions are paused while they are being prepared. The current public preview is macOS only.</p>
+            </details>
+          </div>
+        </section>
+
+        <div class="help-endnote">
+          <p><strong>Still stuck?</strong> Send a note to <a href="mailto:hello@shuimo.studio">hello@shuimo.studio</a> with your macOS version, Mac processor, and what happened.</p>
+          <a href="index.html#download" class="btn btn-outline">Back to Download</a>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo-circle.png" alt="" width="32" height="32" class="footer-mini-logo" />
+        <div>
+          <a class="brand-name" href="index.html">Shuimo Studio</a>
+          <span class="footer-about">Quiet software and music, made by Charlie Chow.</span>
+        </div>
+      </div>
+      <div class="footer-link-group" aria-label="Explore">
+        <span class="footer-group-label">Explore</span>
+        <a href="index.html">Home</a>
+        <a href="playlist.html">Playlist</a>
+        <a href="help.html">Help</a>
+      </div>
+      <div class="footer-link-group" aria-label="Product">
+        <span class="footer-group-label">Product</span>
+        <a href="index.html#download">Download</a>
+        <a href="#install">Installation</a>
+        <a href="#troubleshooting">Troubleshooting</a>
+      </div>
+      <div class="footer-link-group" aria-label="Connect">
+        <span class="footer-group-label">Connect</span>
+        <a href="https://x.com/ShuimoStudio" target="_blank" rel="noopener">X / Twitter</a>
+        <a href="https://www.youtube.com/@ShuimoStudio" target="_blank" rel="noopener">YouTube</a>
+        <a href="mailto:hello@shuimo.studio">Email</a>
+      </div>
+      <div class="footer-meta">
+        <span>© 2026 Shuimo Studio · shuimo.studio</span>
+        <span class="footer-legal"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refund.html">Refunds</a></span>
+        <span>Made for quiet moments.</span>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      var root = document.documentElement;
+      var themeToggle = document.getElementById('theme-toggle');
+      var themeLabel = document.getElementById('theme-label');
+
+      function updateThemeControls() {
+        var light = root.dataset.theme === 'light';
+        themeToggle.setAttribute('aria-pressed', String(light));
+        themeLabel.textContent = light ? 'Paper' : 'Ink';
+        document.querySelector('meta[name="theme-color"]').setAttribute('content', light ? '#ffffff' : '#0a0a0a');
+      }
+
+      themeToggle.addEventListener('click', function () {
+        root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+        try { localStorage.setItem('shuimo.theme.v1', root.dataset.theme); } catch (e) {}
+        updateThemeControls();
+      });
+      updateThemeControls();
+
+      var navToggle = document.getElementById('nav-toggle');
+      var headerInner = document.querySelector('.header-inner');
+      var siteNav = document.getElementById('site-nav');
+
+      function setNav(open) {
+        headerInner.classList.toggle('nav-open', open);
+        navToggle.setAttribute('aria-expanded', String(open));
+        navToggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      }
+
+      navToggle.addEventListener('click', function () {
+        setNav(!headerInner.classList.contains('nav-open'));
+      });
+      siteNav.addEventListener('click', function (event) {
+        if (event.target.closest('a')) setNav(false);
+      });
+      document.addEventListener('click', function (event) {
+        if (headerInner.classList.contains('nav-open') && !event.target.closest('.site-nav') && !event.target.closest('#nav-toggle')) setNav(false);
+      });
+      document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape' && headerInner.classList.contains('nav-open')) {
+          setNav(false);
+          navToggle.focus();
+        }
+      });
+
+      var tocLinks = Array.from(document.querySelectorAll('.help-toc a'));
+      if ('IntersectionObserver' in window) {
+        var byId = new Map(tocLinks.map(function (link) { return [link.hash.slice(1), link]; }));
+        var observer = new IntersectionObserver(function (entries) {
+          entries.forEach(function (entry) {
+            if (!entry.isIntersecting) return;
+            tocLinks.forEach(function (link) { link.removeAttribute('aria-current'); });
+            var active = byId.get(entry.target.id);
+            if (active) active.setAttribute('aria-current', 'location');
+          });
+        }, { rootMargin: '-18% 0px -68% 0px', threshold: 0 });
+        document.querySelectorAll('.help-section[id]').forEach(function (section) { observer.observe(section); });
+      }
+    })();
+  </script>
+</body>
+</html>

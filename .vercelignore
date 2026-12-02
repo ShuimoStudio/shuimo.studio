@@ -1,0 +1,14 @@
+# Dev-only files — not for production deploy
+tests/
+test_duckai.mjs
+playwright.config.ts
+node_modules/
+package.json
+package-lock.json
+.git/
+.DS_Store
+*.log
+
+# Internal persona source docs (worldview.js is the shipped runtime copy)
+app/worldview.prompt.txt
+app/worldview.tiers.json

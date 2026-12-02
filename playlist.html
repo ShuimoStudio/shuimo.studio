@@ -1,0 +1,2430 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0a0a0a" />
+  <link rel="icon" type="image/png" sizes="48x48" href="assets/logo-circle.png" />
+  <title>Playlists · Shuimo Studio</title>
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('shuimo.theme.v1');
+        document.documentElement.dataset.theme = (t === 'light' || t === 'dark') ? t : 'dark';
+      } catch (e) { document.documentElement.dataset.theme = 'dark'; }
+    })();
+  </script>
+  <meta name="description" content="Jazz tapes for the Ink Bot cassette deck — free and premium playlists from Shuimo Studio." />
+  <style>
+    :root {
+      --bg: #0a0a0a;
+      --bg-elevated: #141414;
+      --card: rgba(255,255,255,0.028);
+      --ink: #f2f2f2;
+      --sub: #a3a3a3;
+      --muted: #6b6b6b;
+      --line: rgba(255,255,255,0.09);
+      --line-strong: rgba(255,255,255,0.18);
+      --panel-w: 340px; /* fallback — JS sets it to the Ink Bot's exact rendered width */
+      --sans: "Courier New", Courier, ui-monospace, Menlo, Consolas, monospace;
+    }
+    @media (prefers-color-scheme: light) {
+      :root {
+        --bg: #f4f3ef;
+        --bg-elevated: #ecebe6;
+        --card: rgba(0,0,0,0.025);
+        --ink: #17171a;
+        --sub: #5c5c60;
+        --muted: #9a9a9e;
+        --line: rgba(0,0,0,0.09);
+        --line-strong: rgba(0,0,0,0.18);
+      }
+    }
+    /* Follow the site Ink / Paper toggle (shuimo.theme.v1), not only the OS scheme. */
+    html[data-theme="light"] {
+      --bg: #f4f3ef;
+      --bg-elevated: #ecebe6;
+      --card: rgba(0,0,0,0.025);
+      --ink: #17171a;
+      --sub: #5c5c60;
+      --muted: #9a9a9e;
+      --line: rgba(0,0,0,0.09);
+      --line-strong: rgba(0,0,0,0.18);
+    }
+    html[data-theme="dark"] {
+      --bg: #0a0a0a;
+      --bg-elevated: #141414;
+      --card: rgba(255,255,255,0.028);
+      --ink: #f2f2f2;
+      --sub: #a3a3a3;
+      --muted: #6b6b6b;
+      --line: rgba(255,255,255,0.09);
+      --line-strong: rgba(255,255,255,0.18);
+    }
+    /* Critically damped spring (~0.9s, ζ≈1, ω=8): weighty settle, no bounce. */
+    :root {
+      --ink-damp: linear(0, 0.0246 3.33%, 0.0842 6.67%, 0.1628 10%, 0.4219 20%, 0.5719 26.67%, 0.6356 30%, 0.7402 36.67%, 0.8181 43.33%, 0.8743 50%, 0.9141 56.67%, 0.9523 66.67%, 0.9787 80%, 0.9924 96.67%, 1);
+      --ink-damp-time: .9s;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html { scroll-behavior: smooth; }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+    .wrap { max-width: 1560px; margin: 0 auto; padding: 0 20px; }
+
+    /* ---------- header ---------- */
+    .pl-header {
+      position: sticky; top: 0; z-index: 30;
+      background: color-mix(in srgb, var(--bg) 84%, transparent);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+    }
+    .pl-header-inner { display: flex; align-items: center; gap: 10px 18px; min-height: 58px; flex-wrap: wrap; padding: 8px 0; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 30px; height: 30px; border-radius: 50%; }
+    .brand strong { font-size: 13px; letter-spacing: 0.14em; font-weight: 700; }
+    .brand small { display: block; font-size: 9px; letter-spacing: 0.22em; color: var(--muted); font-weight: 400; }
+    .pl-nav {
+      margin-left: auto; display: flex; align-items: center; gap: 4px;
+      flex-wrap: wrap; justify-content: flex-end; row-gap: 4px;
+    }
+    .pl-nav a {
+      font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+      color: var(--sub); padding: 7px 12px; border-radius: 4px;
+      transition: color .2s, background .2s;
+    }
+    .pl-nav a:hover { color: var(--ink); background: var(--card); }
+    .pl-nav a.active { color: var(--ink); }
+    .pl-nav a.active::after { content: ""; display: block; height: 1px; margin-top: 3px; background: var(--ink); }
+
+    /* ---------- user / auth ---------- */
+    .user-zone { display: flex; align-items: center; gap: 8px; }
+    .btn-mini {
+      font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase;
+      border: 1px solid var(--line-strong); border-radius: 999px;
+      padding: 7px 14px; color: var(--sub); transition: all .2s; white-space: nowrap;
+    }
+    .btn-mini:hover { color: var(--ink); border-color: var(--ink); }
+    .user-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px 5px 6px;
+      font-size: 11px; letter-spacing: 0.08em; color: var(--ink); cursor: pointer;
+      transition: border-color .2s;
+    }
+    .user-chip:hover { border-color: var(--line-strong); }
+    .user-chip .avatar {
+      width: 24px; height: 24px; border-radius: 50%;
+      background: var(--ink); color: var(--bg);
+      display: inline-flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+    }
+    .user-chip .gear { color: var(--muted); font-size: 12px; }
+    .user-chip .avatar img { width: 100%; height: 100%; object-fit: cover; border-radius: 50%; display: block; }
+    .signin-or {
+      margin: 16px 0 14px;
+      text-align: center;
+      font-size: 11px;
+      letter-spacing: .02em;
+      color: var(--muted);
+    }
+    .btn-google {
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      width: 100%; padding: 11px 16px; border-radius: 8px;
+      border: 1px solid var(--line-strong); background: transparent;
+      color: var(--ink); font-size: 13px; font-weight: 500; letter-spacing: .04em;
+      cursor: pointer; transition: border-color .2s, background .2s;
+    }
+    .btn-google:hover { border-color: var(--ink); background: var(--card); }
+    .btn-google[hidden],
+    #google-btn-slot[hidden],
+    .signin-or[hidden],
+    .modal-note[hidden] {
+      display: none !important;
+    }
+
+    #google-btn-slot { margin-top: 12px; display: flex; justify-content: center; min-height: 0; }
+    .modal-note { font-size: 10px; color: var(--muted); margin-top: 10px; line-height: 1.6; text-align: center; }
+
+    /* ---------- store: price badge, owned tag, cart, create ---------- */
+    .pl-price-tag {
+      position: absolute; right: 10px; bottom: 10px; z-index: 2;
+      padding: 4px 10px; border-radius: 999px;
+      background: var(--bg); color: var(--ink);
+      border: 1px solid var(--line-strong);
+      font-size: 10px; font-weight: 700; letter-spacing: .08em;
+      font-variant-numeric: tabular-nums;
+    }
+    .pl-price-tag.owned {
+      background: var(--ink); color: var(--bg); border-color: var(--ink);
+    }
+    .pl-card.pl-custom .pl-cover { background: linear-gradient(135deg,#2a2620,#4a4238); display:flex; align-items:center; justify-content:center; }
+    .pl-card.pl-custom .pl-cover .custom-glyph { font-size: 44px; color: var(--muted); font-weight: 300; }
+    .pl-card.pl-create .pl-cover { border: 1.5px dashed var(--line-strong); background: transparent; display:flex; align-items:center; justify-content:center; }
+    .pl-card.pl-create .pl-cover .create-plus { font-size: 44px; color: var(--muted); font-weight: 300; }
+    .pl-card.pl-create:hover .pl-cover .create-plus { color: var(--ink); }
+    .dtag.price { border-color: var(--ink); color: var(--ink); font-weight: 700; }
+    #cart-btn { position: relative; display: inline-flex; align-items: center; gap: 6px; }
+    #cart-btn svg { display: block; }
+    #cart-btn .cart-n {
+      position: absolute; top: -6px; right: -6px; min-width: 16px; height: 16px;
+      border-radius: 999px; background: var(--ink); color: var(--bg);
+      font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+      padding: 0 4px; font-variant-numeric: tabular-nums;
+    }
+    .cart-list { list-style: none; margin: 8px 0 16px; }
+    .cart-list li {
+      display: flex; align-items: center; gap: 10px; padding: 9px 4px;
+      border-bottom: 1px solid var(--line); font-size: 12px;
+    }
+    .cart-list li .ct { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .cart-list li .cp { color: var(--muted); font-variant-numeric: tabular-nums; }
+    .cart-list li .cx { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 6px; }
+    .cart-list li .cx:hover { color: var(--ink); }
+    .cart-total { display: flex; justify-content: space-between; font-size: 12px; padding: 10px 4px 0; letter-spacing: .06em; }
+    .cart-total strong { font-variant-numeric: tabular-nums; }
+    .paypal-btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 12px; border-radius: 10px; border: 0; cursor: pointer;
+      background: #ffc439; color: #003087; font-size: 14px; font-weight: 700; letter-spacing: .02em;
+      transition: filter .15s;
+    }
+    .paypal-btn:hover { filter: brightness(.95); }
+    .paypal-btn:disabled { opacity: .6; cursor: default; }
+    .paypal-mark { font-style: italic; font-weight: 800; letter-spacing: -.02em; }
+    .picker-list { list-style: none; max-height: 320px; overflow-y: auto; margin: 8px 0 16px; border: 1px solid var(--line); border-radius: 10px; }
+    .picker-list li {
+      display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+      border-bottom: 1px solid var(--line); font-size: 12px; cursor: pointer;
+    }
+    .picker-list li:last-child { border-bottom: 0; }
+    .picker-list li:hover { background: var(--bg-elevated); }
+    .picker-list .pt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .picker-list .pa { color: var(--muted); font-size: 10px; }
+    .picker-list .pn { color: var(--muted); font-size: 10px; width: 2em; text-align: right; font-variant-numeric: tabular-nums; }
+    .picker-list .add { border: 1px solid var(--line-strong); background: none; border-radius: 999px; padding: 3px 10px; font-size: 10px; cursor: pointer; color: var(--ink); }
+    .picker-list .add.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .buy-bar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 14px 16px; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--card); margin-bottom: 24px;
+    }
+    .buy-bar .bp { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+    .buy-bar .bnote { font-size: 10px; color: var(--muted); letter-spacing: .08em; }
+    .toast {
+      position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%);
+      background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px;
+      font-size: 11px; letter-spacing: .08em; z-index: 90; opacity: 0;
+      transition: opacity .3s; pointer-events: none;
+    }
+    .toast.show { opacity: 1; }
+    .redeem-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .redeem-box label { margin-top: 0; }
+    .redeem-row { display: flex; gap: 8px; }
+    .redeem-row input { flex: 1; min-width: 0; }
+    .code-row { display: flex; align-items: center; gap: 10px; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+    .code-row:last-child { border-bottom: 0; }
+    .code-row .code-t { flex: 1; min-width: 0; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .code-chip { font-size: 10px; letter-spacing: .06em; background: var(--bg-elevated); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; color: var(--ink); }
+    .detail-tracklist li.locked { opacity: .55; cursor: default; }
+    .detail-tracklist li.locked .tt { text-decoration: line-through; text-decoration-color: var(--muted); }
+    .pv-tag { font-size: 8px; letter-spacing: .14em; color: var(--muted); border: 1px solid var(--line-strong); border-radius: 4px; padding: 1px 5px; vertical-align: 1px; }
+
+    /* ---------- app shell: panels docked to the viewport edges ----------
+       Fixed edge drawers (Chrome side-panel / Copilot style): they slide in
+       from the extreme left/right of the page while the center catalog
+       yields space on wide screens. */
+    .pl-shell { padding: 14px 0 0; position: relative; }
+
+    .pl-panel {
+      position: fixed; top: 0; bottom: 0; z-index: 44;
+      width: min(var(--panel-w), 94vw);
+      border: 0; border-radius: 0;
+      background: transparent;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+      transition: transform var(--ink-damp-time) var(--ink-damp),
+                  box-shadow .7s ease;
+    }
+    .pl-panel-right { right: 0; transform: translateX(103%); }
+    .pl-shell.right-on .pl-panel-right { transform: none; }
+    .pl-panel-in { display: contents; }
+
+    .pl-panel-head {
+      flex: none; display: flex; align-items: center; gap: 8px;
+      padding: 9px 12px; border-bottom: 1px solid var(--line);
+      font-size: 10px; letter-spacing: .22em; text-transform: uppercase; color: var(--muted);
+    }
+    .pl-panel-head .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+    .pl-panel-head .hide-btn {
+      margin-left: auto; color: var(--muted); font-size: 13px; line-height: 1;
+      padding: 2px 7px; border-radius: 5px; transition: color .2s, background .2s;
+    }
+    .pl-panel-head .hide-btn:hover { color: var(--ink); background: var(--card); }
+    .pl-panel iframe { flex: 1; width: 100%; border: 0; display: block; background: transparent; }
+
+    /* ---------- wide screens: center catalog yields to the open panel ---------- */
+    @media (min-width: 1241px) {
+      .pl-shell.right-on .pl-center { padding-right: max(0px, calc(var(--panel-w) + 34px - max(0px, (100vw - 1600px) / 2))); }
+      .pl-header-inner, .pl-footer {
+        transition: padding-right var(--ink-damp-time) var(--ink-damp);
+      }
+      .pl-header.right-on .pl-header-inner,
+      .pl-footer.right-on {
+        padding-right: max(24px, calc(var(--panel-w) + 30px - max(0px, (100vw - 1600px) / 2)));
+      }
+    }
+
+    /* reopen/collapse tab — always visible; it straddles the panel's inner
+       edge when open (obvious Hide) and sits flush on the screen edge when
+       closed (Show), like a drawer pull. */
+    .panel-tab {
+      display: block; position: fixed; top: 50%; z-index: 46;
+      transform: translateY(-50%);
+      writing-mode: vertical-rl; font-size: 10px; letter-spacing: .28em;
+      text-transform: uppercase; color: var(--sub);
+      background: var(--bg-elevated); border: 1px solid var(--line-strong);
+      padding: 16px 7px; border-radius: 8px 0 0 8px; cursor: pointer;
+      transition: color .2s, border-color .2s,
+                  right var(--ink-damp-time) var(--ink-damp);
+    }
+    .panel-tab { right: 0; border-right: 0; }
+    .pl-shell.right-on .panel-tab { right: calc(min(var(--panel-w), 94vw) - 13px); border-radius: 8px; border-right: 1px solid var(--line-strong); }
+    .panel-tab:hover { color: var(--ink); border-color: var(--ink); }
+
+    /* ---------- homepage -> playlist transition entrance ---------- */
+    @keyframes plRise {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: none; }
+    }
+    body.entering .pl-center > * {
+      opacity: 0;
+      animation: plRise .85s var(--ink-damp) both;
+    }
+    body.entering .pl-center > *:nth-child(2) { animation-delay: .06s; }
+    body.entering .pl-center > *:nth-child(3) { animation-delay: .12s; }
+    body.entering .pl-center > *:nth-child(4) { animation-delay: .18s; }
+    body.entering .pl-center > *:nth-child(5) { animation-delay: .24s; }
+    body.entering .pl-header, body.entering .pl-footer {
+      opacity: 0;
+      animation: plRise .8s var(--ink-damp) .08s both;
+    }
+    /* Dest is warmed during the fly: hold the rise at its first frame until
+       the host posts shuimoReveal (enter-go). The drawer is already open. */
+    body.entering:not(.enter-go) .pl-center > *,
+    body.entering:not(.enter-go) .pl-header,
+    body.entering:not(.enter-go) .pl-footer { animation-play-state: paused; }
+
+    /* arriving from the homepage flight: the device already landed — the
+       drawer must NOT slide in again */
+    .pl-shell.no-motion .pl-panel,
+    .pl-shell.no-motion .pl-center,
+    .pl-shell.no-motion .panel-tab,
+    body.entering .pl-panel,
+    body.entering .pl-center,
+    body.entering .pl-header,
+    body.entering .pl-header-inner,
+    body.entering .pl-footer,
+    body.entering .panel-tab { transition: none !important; }
+
+    @media (prefers-reduced-motion: reduce) {
+      :root { --ink-damp: ease; --ink-damp-time: .2s; }
+      body.entering .pl-center > *,
+      body.entering .pl-header,
+      body.entering .pl-footer { animation-duration: .01s !important; animation-delay: 0s !important; }
+    }
+
+    /* ---------- center column ---------- */
+    .pl-center {
+      min-width: 0; padding-bottom: 80px;
+      transition: padding-left var(--ink-damp-time) var(--ink-damp),
+                  padding-right var(--ink-damp-time) var(--ink-damp);
+    }
+
+    .view-tabs { display: flex; gap: 6px; margin-bottom: 22px; flex-wrap: wrap; }
+    .view-tab {
+      font-size: 11px; letter-spacing: .16em; text-transform: uppercase;
+      color: var(--sub); padding: 9px 18px; border-radius: 999px;
+      border: 1px solid var(--line); transition: all .2s;
+    }
+    .view-tab:hover { color: var(--ink); border-color: var(--line-strong); }
+    .view-tab.active { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+    .view-tab-new { border-style: dashed; color: var(--muted); }
+    .view-tab-new:hover { color: var(--ink); border-color: var(--ink); }
+
+    /* panel visibility toggles — always reachable in the tab row */
+    .ptoggle {
+      margin-left: auto;
+      font-size: 10px; letter-spacing: .16em; text-transform: uppercase;
+      color: var(--sub); padding: 9px 14px; border-radius: 999px;
+      border: 1px solid var(--line); transition: all .2s;
+      display: inline-flex; align-items: center; gap: 7px;
+    }
+    .ptoggle .pip { width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); transition: background .2s; }
+    .ptoggle.on { color: var(--ink); border-color: var(--line-strong); }
+    .ptoggle.on .pip { background: var(--ink); }
+    .ptoggle + .ptoggle { margin-left: 0; }
+    .liked-tab .heart { font-size: 11px; color: var(--ink); }
+    .liked-tab .liked-n { font-size: 9px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+    .pl-hero { padding: 26px 0 26px; }
+    .kicker { font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--muted); margin-bottom: 14px; }
+    .pl-hero h1 { font-size: clamp(30px, 4vw, 46px); font-weight: 700; letter-spacing: 0.01em; line-height: 1.05; }
+    .pl-lead { margin-top: 12px; max-width: 520px; font-size: 13px; line-height: 1.75; color: var(--sub); }
+    .pl-stats { display: flex; gap: 26px; margin-top: 22px; flex-wrap: wrap; }
+    .pl-stats div strong { display: block; font-size: 20px; }
+    .pl-stats div span { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--muted); }
+
+    .pl-toolbar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line);
+      margin-bottom: 26px;
+    }
+    .chip {
+      font-family: var(--sans); font-size: 10px; letter-spacing: 0.16em;
+      text-transform: uppercase; color: var(--sub);
+      border: 1px solid var(--line); background: transparent;
+      padding: 7px 14px; border-radius: 999px; cursor: pointer; transition: all .2s;
+    }
+    .chip:hover { color: var(--ink); border-color: var(--line-strong); }
+    .chip.active { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+    .layout-switch { display: flex; gap: 4px; }
+    .layout-btn {
+      font-family: var(--sans); font-size: 10px; letter-spacing: .14em;
+      text-transform: uppercase; color: var(--sub);
+      border: 1px solid var(--line); background: transparent;
+      padding: 7px 12px; border-radius: 999px; cursor: pointer; transition: all .2s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .layout-btn:hover { color: var(--ink); border-color: var(--line-strong); }
+    .layout-btn.on { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+    .layout-btn .ico { font-size: 11px; line-height: 1; }
+    .search-box {
+      margin-left: auto; display: flex; align-items: center; gap: 8px;
+      border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px;
+      min-width: 200px; max-width: 300px; flex: 1 1 200px;
+    }
+    .search-box input {
+      flex: 1; min-width: 0; background: transparent; border: 0; outline: 0;
+      color: var(--ink); font-family: var(--sans); font-size: 12px;
+    }
+    .search-box input::placeholder { color: var(--muted); }
+    .search-box .ico { color: var(--muted); font-size: 12px; }
+    .pl-count { font-size: 10px; letter-spacing: 0.16em; color: var(--muted); text-transform: uppercase; white-space: nowrap; }
+
+    /* ---------- playlist cards ---------- */
+    .pl-grid { display: grid; gap: 18px; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); }
+    .pl-grid.layout-large { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); }
+    .pl-grid.layout-large .pl-body h3 { font-size: 19px; }
+    .pl-grid.layout-large .pl-body .artist { font-size: 12px; }
+    .pl-grid.layout-list { grid-template-columns: 1fr; }
+    .pl-grid.layout-list .pl-card { display: flex; flex-wrap: wrap; align-items: stretch; }
+    .pl-grid.layout-list .pl-cover {
+      flex: 0 0 132px; width: 132px; aspect-ratio: 1 / 1;
+      border-bottom: 0; border-right: 1px solid var(--line);
+    }
+    .pl-grid.layout-list .pl-body {
+      flex: 1; min-width: 200px; display: flex; flex-direction: column; justify-content: center;
+      padding: 14px 20px;
+    }
+    .pl-grid.layout-list .pl-body h3 { font-size: 16px; }
+    .pl-grid.layout-list .pl-tracks { flex-basis: 100%; }
+    .pl-grid.layout-list .pl-genre { top: 8px; left: 8px; font-size: 8px; padding: 3px 7px; }
+
+    /* layout switch: cards ripple in with a soft stagger */
+    @keyframes plCardIn {
+      from { opacity: 0; transform: translateY(14px) scale(.97); }
+      to   { opacity: 1; transform: none; }
+    }
+    .pl-grid.reflow .pl-card { animation: plCardIn .42s cubic-bezier(.2,.7,.3,1) both; }
+    .pl-card {
+      border: 1px solid var(--line); border-radius: 10px; background: var(--card);
+      overflow: hidden; cursor: pointer;
+      transition: border-color .25s, transform .25s;
+    }
+    .pl-card:hover { border-color: var(--line-strong); transform: translateY(-2px); }
+    .pl-cover { aspect-ratio: 1 / 1; position: relative; border-bottom: 1px solid var(--line); background: var(--bg-elevated); }
+    .pl-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .pl-genre {
+      position: absolute; top: 10px; left: 10px;
+      font-size: 9px; letter-spacing: 0.2em; text-transform: uppercase;
+      background: color-mix(in srgb, var(--bg) 78%, transparent);
+      backdrop-filter: blur(4px);
+      color: var(--ink); padding: 4px 9px; border-radius: 3px;
+      border: 1px solid var(--line);
+    }
+    .pl-body { padding: 16px 16px 18px; }
+    .pl-body h3 { font-size: 15px; letter-spacing: 0.02em; }
+    .pl-body .artist { font-size: 11px; color: var(--muted); margin-top: 4px; letter-spacing: 0.08em; }
+    .pl-meta {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 14px; padding-top: 12px; border-top: 1px dashed var(--line);
+      font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted);
+    }
+    .pl-meta .open { color: var(--sub); }
+    .pl-meta .pl-price { font-weight: 700; color: var(--ink); letter-spacing: .1em; }
+    .pl-card.open { border-color: var(--line-strong); }
+    .pl-card.open .pl-meta .open { color: var(--ink); }
+
+    /* Spotify-style saves + Liked Songs */
+    .pl-fav {
+      position: absolute; top: 10px; right: 10px; z-index: 2;
+      width: 30px; height: 30px; border-radius: 50%;
+      border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 78%, transparent);
+      backdrop-filter: blur(4px); color: var(--muted);
+      font-size: 13px; line-height: 1; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; transition: opacity .2s, color .2s, border-color .2s;
+    }
+    .pl-card:hover .pl-fav, .pl-fav.on { opacity: 1; }
+    .pl-fav { opacity: .55; }
+    .pl-fav.on { color: var(--ink); border-color: var(--ink); opacity: 1; }
+    .pl-fav:hover { color: var(--ink); }
+    .pl-cover.liked {
+      background: linear-gradient(135deg, #4a3f8f 0%, #8f4a7a 55%, #c96a4a 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .pl-cover.liked .liked-glyph { font-size: 54px; color: #fff; text-shadow: 0 4px 24px rgba(0,0,0,.35); }
+    .pl-cover .pl-genre { z-index: 1; }
+    .detail-cover.liked {
+      background: linear-gradient(135deg, #4a3f8f 0%, #8f4a7a 55%, #c96a4a 100%);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .detail-cover.liked .liked-glyph { font-size: 96px; color: #fff; text-shadow: 0 6px 30px rgba(0,0,0,.35); }
+    .detail-cover.liked .detail-count { position: absolute; left: 12px; bottom: 10px; }
+    .pl-saved-tag {
+      position: absolute; bottom: 10px; left: 10px; z-index: 1;
+      font-size: 9px; letter-spacing: .2em; text-transform: uppercase;
+      color: var(--ink); padding: 4px 9px; border-radius: 3px;
+      background: color-mix(in srgb, var(--bg) 82%, transparent);
+      border: 1px solid var(--line-strong);
+    }
+
+    .pl-tracks {
+      display: none;
+      border-top: 1px solid var(--line);
+      max-height: 320px; overflow-y: auto;
+      background: color-mix(in srgb, var(--bg-elevated) 60%, transparent);
+    }
+    .pl-card.open .pl-tracks { display: block; }
+    .pl-tracks ol { list-style: none; padding: 8px 0; }
+    .pl-tracks li {
+      display: flex; gap: 12px; align-items: baseline;
+      padding: 6px 16px; font-size: 12px; color: var(--sub);
+    }
+    .pl-tracks li:hover { background: var(--card); color: var(--ink); }
+    .pl-tracks .num { flex: none; width: 2.2em; text-align: right; color: var(--muted); font-size: 10px; }
+    .pl-tracks li { cursor: pointer; }
+    .pl-tracks li .play-ico { margin-left: auto; color: var(--muted); font-size: 10px; opacity: 0; transition: opacity .2s; }
+    .pl-tracks li:hover .play-ico { opacity: 1; color: var(--ink); }
+
+    /* ---------- playlist detail (?pl=id) ---------- */
+    .detail-hero { display: flex; gap: 30px; flex-wrap: wrap; padding: 8px 0 26px; }
+    .detail-cover { width: 230px; flex: none; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--bg-elevated); }
+    .detail-cover img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; }
+    .detail-info { flex: 1; min-width: 240px; }
+    .detail-info h2 { font-size: clamp(26px, 3.4vw, 38px); font-weight: 700; letter-spacing: .01em; line-height: 1.08; margin-top: 10px; }
+    .detail-info .d-artist { margin-top: 8px; font-size: 13px; color: var(--sub); letter-spacing: .06em; }
+    .detail-meta { display: flex; gap: 8px 20px; flex-wrap: wrap; margin-top: 18px; font-size: 10px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    .detail-actions { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; align-items: center; }
+    .back-link { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); margin-bottom: 20px; transition: color .2s; }
+    .back-link:hover { color: var(--ink); }
+    .detail-tracklist { list-style: none; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+    .detail-tracklist li {
+      display: flex; gap: 14px; align-items: baseline;
+      padding: 11px 18px; font-size: 13px; color: var(--sub);
+      border-bottom: 1px dashed var(--line); cursor: pointer;
+      transition: background .15s, color .15s;
+    }
+    .detail-tracklist li:last-child { border-bottom: 0; }
+    .detail-tracklist li:hover { background: var(--bg-elevated); color: var(--ink); }
+    .detail-tracklist .num { flex: none; width: 2.4em; text-align: right; color: var(--muted); font-size: 10px; }
+    .detail-tracklist .tt { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .detail-tracklist .dur { flex: none; width: 3.4em; text-align: right; color: var(--muted); font-size: 10px; font-variant-numeric: tabular-nums; }
+    .detail-tracklist .fav, .detail-tracklist .share {
+      flex: none; width: 30px; text-align: center; color: var(--muted); font-size: 13px;
+      opacity: .45; transition: opacity .15s, color .15s; line-height: 1;
+    }
+    .detail-tracklist li:hover .fav, .detail-tracklist li:hover .share,
+    .detail-tracklist .fav.on { opacity: 1; }
+    .detail-tracklist .fav.on { color: var(--ink); }
+    .detail-tracklist .share:hover, .detail-tracklist .fav:hover { color: var(--ink); }
+
+    /* ---------- playlist detail hero ---------- */
+    .detail-hero { display: flex; gap: 36px; align-items: flex-start; margin-bottom: 34px; flex-wrap: wrap; }
+    .detail-cover {
+      position: relative; flex: none; width: min(300px, 62vw); aspect-ratio: 1;
+      border-radius: 14px; overflow: hidden; border: 1px solid var(--line-strong);
+      box-shadow: 0 24px 60px -22px rgba(0,0,0,.55);
+    }
+    .detail-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .detail-cover .detail-count {
+      position: absolute; left: 10px; bottom: 10px;
+      font-size: 9px; letter-spacing: .2em; text-transform: uppercase;
+      background: rgba(12,12,14,.74); color: var(--ink); padding: 5px 11px; border-radius: 999px;
+      border: 1px solid var(--line);
+    }
+    .detail-info { flex: 1; min-width: 270px; padding-top: 6px; }
+    .detail-info h2 { font-size: clamp(28px, 3.6vw, 42px); font-weight: 700; letter-spacing: .01em; line-height: 1.05; margin: 10px 0 6px; }
+    .d-artist { font-size: 13px; color: var(--sub); letter-spacing: .04em; }
+    .d-desc { font-size: 13px; line-height: 1.8; color: var(--sub); max-width: 540px; margin-top: 14px; }
+    .detail-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 16px; }
+    .detail-tags .dtag {
+      font-size: 9px; letter-spacing: .18em; text-transform: uppercase;
+      color: var(--sub); border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px;
+    }
+    .detail-tags .dtag.solid { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+    .detail-stats { display: flex; gap: 24px; margin-top: 20px; flex-wrap: wrap; }
+    .detail-stats div strong { display: block; font-size: 17px; font-variant-numeric: tabular-nums; }
+    .detail-stats div span { font-size: 9px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+    .detail-actions { display: flex; align-items: center; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+
+    /* ---------- song index ---------- */
+    .song-index { display: flex; flex-direction: column; gap: 22px; }
+    .song-group { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); }
+    .song-group-head {
+      display: flex; align-items: center; gap: 14px; padding: 14px 18px;
+      border-bottom: 1px solid var(--line); background: var(--bg-elevated);
+    }
+    .song-group-head img { width: 44px; height: 44px; border-radius: 6px; object-fit: cover; }
+    .song-group-head h3 { font-size: 14px; }
+    .song-group-head .sub { font-size: 10px; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-top: 2px; }
+    .song-group-head .count { margin-left: auto; font-size: 10px; letter-spacing: .16em; color: var(--muted); text-transform: uppercase; }
+    .song-rows { list-style: none; }
+    .song-rows li {
+      display: flex; gap: 14px; align-items: baseline;
+      padding: 8px 18px; font-size: 12.5px; color: var(--sub);
+      border-bottom: 1px dashed var(--line); cursor: pointer;
+    }
+    .song-rows li:last-child { border-bottom: 0; }
+    .song-rows li:hover { background: var(--card); color: var(--ink); }
+    .song-rows li .play-ico { color: var(--muted); font-size: 10px; }
+    .song-rows li:hover .play-ico { color: var(--ink); }
+    .song-rows .num { flex: none; width: 2.4em; text-align: right; color: var(--muted); font-size: 10px; }
+    .song-rows .pl-tag { margin-left: auto; flex: none; font-size: 9px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
+    .empty-note { padding: 40px 0; text-align: center; color: var(--muted); font-size: 12px; letter-spacing: .1em; }
+
+    /* ---------- modals ---------- */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 60;
+      background: rgba(0,0,0,.55); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .modal-card {
+      width: 100%; max-width: 400px;
+      background: var(--bg-elevated); border: 1px solid var(--line-strong);
+      border-radius: 16px; padding: 26px 26px 24px;
+      max-height: min(86vh, 720px); overflow: auto;
+    }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between;
+      gap: 12px; margin-bottom: 14px;
+    }
+    .modal-head h3 { font-size: 16px; letter-spacing: .08em; margin: 0; }
+    .modal-card h3 { font-size: 16px; letter-spacing: .08em; margin-bottom: 6px; }
+    .modal-card .modal-sub { font-size: 11px; color: var(--muted); margin: 0 0 16px; line-height: 1.6; }
+    .modal-card label { display: block; font-size: 10px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 14px 0 6px; }
+    .modal-card input[type=text],
+    .modal-card input[type=email],
+    .modal-card input[type=password] {
+      width: 100%; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--line-strong); background: var(--bg); color: var(--ink);
+      font-family: var(--sans); font-size: 13px; outline: none;
+    }
+    .modal-card input:focus { border-color: var(--ink); }
+    .modal-actions { display: flex; gap: 10px; margin-top: 22px; justify-content: center; }
+    .modal-actions .btn-mini { padding: 10px 18px; font-size: 11px; }
+    .modal-actions .primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+    .modal-actions .primary:hover { opacity: .85; }
+    .btn-auth-go {
+      display: block; width: 100%; margin-top: 18px;
+      padding: 12px 18px; font-size: 12px; letter-spacing: .16em;
+      text-transform: uppercase; border-radius: 8px;
+      background: var(--ink); color: var(--bg); border: 1px solid var(--ink);
+      cursor: pointer;
+    }
+    .btn-auth-go:hover { opacity: .88; }
+    .btn-auth-go.ghost {
+      margin-top: 8px;
+      background: transparent; color: var(--ink);
+      border-color: var(--line-strong);
+    }
+    .btn-auth-go.ghost:hover { opacity: 1; border-color: var(--ink); background: var(--card); }
+    .modal-close {
+      flex: none; color: var(--muted); font-size: 18px; line-height: 1; padding: 2px 6px;
+    }
+    .modal-close:hover { color: var(--ink); }
+
+    .keys-table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+    .keys-table td { padding: 8px 0; font-size: 12px; color: var(--sub); border-bottom: 1px solid var(--line); vertical-align: top; }
+    .keys-table tr:last-child td { border-bottom: 0; }
+    .keys-table td:first-child { width: 108px; white-space: nowrap; }
+    .keycap {
+      display: inline-block; font-family: var(--mono, monospace); font-size: 10px;
+      border: 1px solid var(--line-strong); border-bottom-width: 2px; border-radius: 5px;
+      padding: 2px 6px; color: var(--ink); background: var(--bg-elevated);
+    }
+    .keys-note { font-size: 10px; color: var(--muted); margin-top: 14px; line-height: 1.7; }
+
+    .set-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      padding: 12px 0; border-bottom: 1px dashed var(--line);
+    }
+    .set-row:last-of-type { border-bottom: 0; }
+    .set-row .set-name { font-size: 12px; }
+    .set-row .set-desc { font-size: 10px; color: var(--muted); margin-top: 2px; letter-spacing: .04em; }
+    .set-row input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--ink); flex: none; }
+    .set-row.danger .set-name { color: #d0564f; }
+    .set-row.set-stack {
+      display: block;
+    }
+    .set-row.set-stack input[type=text],
+    .set-row.set-stack input[type=email],
+    .set-row.set-stack input[type=password] {
+      margin-top: 8px;
+    }
+    .set-actions { margin-top: 8px; }
+
+    /* ---------- footer ---------- */
+    .pl-footer { border-top: 1px solid var(--line); padding: 26px 0 40px; display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+    .pl-footer a:hover { color: var(--ink); }
+
+    /* ---------- narrow screens ---------- */
+    @media (max-width: 1240px) {
+      .pl-center { padding-top: 8px; }
+    }
+    @media (max-width: 720px) {
+      .pl-hero { padding: 18px 0 20px; }
+      .search-box { margin-left: 0; max-width: none; }
+      .song-group-head img { width: 36px; height: 36px; }
+    }
+  </style>
+  <!-- Speculation Rules: prerender the homepage so flying back to the studio
+       restores the Ink Bot deck instantly — music keeps its place. -->
+  <script type="speculationrules">
+  {"prerender":[{"source":"list","urls":["index.html","index.html#ink-bot"],"eagerness":"immediate"}],
+   "prefetch":[{"source":"list","urls":["app/index.html?v=22","app/busic.html?v=15","/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3"],"eagerness":"immediate"}]}
+  </script>
+  <script src="keep-deck.js?v=4"></script>
+</head>
+<body>
+
+  <header class="pl-header">
+    <div class="wrap pl-header-inner">
+      <a href="index.html" class="brand">
+        <img src="assets/logo-circle.png" alt="Shuimo Studio" />
+        <span><strong>SHUIMO STUDIO</strong><small>INK BOT LITE</small></span>
+      </a>
+      <nav class="pl-nav" aria-label="Primary">
+        <a href="index.html#ink-bot">Ink Bot</a>
+        <a href="index.html#oracle">Yijing</a>
+        <a href="index.html#craft">Craft</a>
+        <a href="index.html#download">Download</a>
+        <a href="index.html#studio">Studio</a>
+        <a href="playlist.html" class="active" aria-current="page">Playlist</a>
+        <a href="help.html">Help</a>
+      </nav>
+      <button type="button" class="btn-mini" id="cart-btn" aria-label="Cart"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Cart<span class="cart-n" id="cart-n" hidden>0</span></button>
+      <div class="user-zone" id="user-zone">
+        <button type="button" class="btn-mini" id="signin-btn">Sign in</button>
+      </div>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="pl-shell" id="pl-shell">
+
+      <!-- CENTER · playlist catalog -->
+      <main class="pl-center">
+        <section class="pl-hero">
+          <p class="kicker">Tapes · For the cassette deck</p>
+          <h1>Playlists.</h1>
+          <p class="pl-lead">
+            Curated jazz tapes pressed for the Ink Bot Busic deck.
+            Free tapes play instantly; premium tapes unlock via checkout
+            and land straight in your Ink Bot library.
+          </p>
+          <div class="pl-stats">
+            <div><strong id="stat-tapes">–</strong><span>Tapes</span></div>
+            <div><strong id="stat-tracks">–</strong><span>Tracks</span></div>
+            <div><strong id="stat-index">–</strong><span>Indexed</span></div>
+          </div>
+        </section>
+
+        <div class="view-tabs" role="tablist" aria-label="Catalog views">
+          <button type="button" class="view-tab active" data-view="playlists" role="tab" aria-selected="true">Playlists</button>
+          <button type="button" class="view-tab" data-view="songs" role="tab" aria-selected="false">Songs</button>
+          <button type="button" class="view-tab view-tab-new" id="new-pl-tab" title="Create a playlist">＋ New</button>
+          <button type="button" class="ptoggle liked-tab" id="liked-tab" title="Liked Songs"><span class="heart">♥</span>Liked<span class="liked-n" id="liked-n"></span></button>
+          <button type="button" class="ptoggle" id="pt-right" aria-pressed="true" title="Toggle Ink Bot panel"><span class="pip"></span>Ink Bot</button>
+          <button type="button" class="ptoggle" id="keys-btn" title="Ink Bot keyboard shortcuts"><span class="pip"></span>Keys</button>
+        </div>
+
+        <!-- playlists view -->
+        <div id="view-playlists">
+          <div class="pl-toolbar" role="toolbar" aria-label="Playlist filters">
+            <button class="chip active" type="button" data-genre="all">All</button>
+            <button class="chip" type="button" data-genre="saved">Saved</button>
+            <button class="chip" type="button" data-genre="Jazz">Jazz</button>
+            <button class="chip" type="button" data-genre="Ambient">Ambient</button>
+            <div class="layout-switch" role="group" aria-label="Card layout">
+              <button type="button" class="layout-btn" data-layout="list" title="List layout"><span class="ico">☰</span>List</button>
+              <button type="button" class="layout-btn on" data-layout="medium" title="Medium layout"><span class="ico">▦</span>Medium</button>
+              <button type="button" class="layout-btn" data-layout="large" title="Large layout"><span class="ico">▣</span>Large</button>
+            </div>
+            <label class="search-box"><span class="ico">⌕</span><input type="text" id="pl-search" placeholder="Filter tapes…" aria-label="Filter playlists" /></label>
+            <span class="pl-count" id="pl-count"></span>
+          </div>
+          <section class="pl-grid layout-medium" id="pl-grid" aria-label="Playlists"></section>
+        </div>
+
+        <!-- songs view -->
+        <div id="view-songs" hidden>
+          <div class="pl-toolbar">
+            <label class="search-box"><span class="ico">⌕</span><input type="text" id="song-search" placeholder="Search all 130 tracks…" aria-label="Search tracks" /></label>
+            <span class="pl-count" id="song-count"></span>
+          </div>
+          <div class="song-index" id="song-index"></div>
+        </div>
+
+        <!-- playlist detail view (?pl=id) -->
+        <section id="view-detail" hidden aria-label="Playlist detail"></section>
+      </main>
+
+      <!-- RIGHT · Ink Bot chat (fixed width, hideable, not resizable) -->
+      <aside class="pl-panel pl-panel-right" aria-label="Ink Bot chat">
+        <div class="pl-panel-in">
+          <iframe id="chat-frame" title="Ink Bot Lite — chat" allow="autoplay"></iframe>
+          <script>
+            (function () {
+              var f = document.getElementById('chat-frame');
+              var kept = false;
+              try { kept = window !== window.top && /(?:^|[?&])kept=1(?:&|$)/.test(location.search); } catch (e) {}
+              if (kept) { f.setAttribute('data-shuimo-slot', '1'); return; }
+              f.src = 'app/index.html?v=22&host=playlist';
+            })();
+          </script>
+        </div>
+      </aside>
+
+      <!-- reopen tab / edge toggle (position:fixed — out of grid flow) -->
+      <button type="button" class="panel-tab panel-tab-right" aria-label="Toggle Ink Bot panel">INK BOT</button>
+    </div>
+  </div>
+
+  <footer class="pl-footer">
+    <div class="wrap" style="display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;width:100%">
+      <span>© 2026 Shuimo Studio · Crafted by Charlie Chow</span>
+      <span><a href="index.html">← Back to the studio</a> · <a href="help.html">Help</a></span>
+    </div>
+  </footer>
+
+  <!-- sign-in modal -->
+  <div class="modal-backdrop" id="signin-modal" hidden>
+    <div class="modal-card auth-card" role="dialog" aria-modal="true" aria-labelledby="signin-title">
+      <div class="modal-head">
+        <h3 id="signin-title">Sign in</h3>
+        <button type="button" class="modal-close" data-close="signin-modal" aria-label="Close">×</button>
+      </div>
+      <p class="modal-sub">Local studio account — saved on this device only.</p>
+      <button type="button" class="btn-google" id="google-signin-btn">
+        <svg viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" style="flex:none"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.71-1.57 2.68-3.88 2.68-6.62z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.84.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18z"/><path fill="#FBBC05" d="M3.97 10.72a5.4 5.4 0 0 1 0-3.44V4.95H.96a9 9 0 0 0 0 8.1l3.01-2.33z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58z"/></svg>
+        Sign in with Google
+      </button>
+      <div id="google-btn-slot" hidden></div>
+      <p class="modal-note" id="google-note" hidden></p>
+      <p class="signin-or">- or -</p>
+      <label for="signin-email">Email</label>
+      <input type="email" id="signin-email" placeholder="you@example.com" autocomplete="email" />
+      <label for="signin-pass">Password</label>
+      <input type="password" id="signin-pass" placeholder="At least 6 characters" autocomplete="current-password" />
+      <button type="button" class="btn-auth-go" id="signin-go">Sign in</button>
+      <button type="button" class="btn-auth-go ghost" id="signup-go">Create account</button>
+      <p class="modal-note" id="auth-note" hidden></p>
+    </div>
+  </div>
+
+  <!-- settings modal -->
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="modal-head">
+        <h3 id="settings-title">Settings</h3>
+        <button type="button" class="modal-close" data-close="settings-modal" aria-label="Close">×</button>
+      </div>
+      <p class="modal-sub" id="settings-user-line"></p>
+
+      <div class="set-row set-stack">
+        <div><div class="set-name">Display name</div><div class="set-desc">Shown on your studio pass</div></div>
+        <input type="text" id="set-name" maxlength="24" autocomplete="nickname" />
+      </div>
+      <div class="set-row set-stack">
+        <div><div class="set-name">Email</div><div class="set-desc">Used for sign-in identity</div></div>
+        <input type="email" id="set-email" autocomplete="email" />
+      </div>
+      <div class="set-row set-stack">
+        <div><div class="set-name">Password</div><div class="set-desc" id="set-pw-desc">Not set</div></div>
+        <input type="password" id="set-pass" placeholder="New password" autocomplete="new-password" />
+      </div>
+      <div class="set-row">
+        <div><div class="set-name">Resume where you left off</div><div class="set-desc">Continue the same song after switching pages</div></div>
+        <input type="checkbox" id="set-resume" />
+      </div>
+      <div class="set-row">
+        <div><div class="set-name">Ink Bot panel open by default</div><div class="set-desc">Right-side drawer on wide screens</div></div>
+        <input type="checkbox" id="set-right" />
+      </div>
+      <div class="set-row set-actions">
+        <div><div class="set-name">Save settings</div><div class="set-desc">Applies immediately</div></div>
+        <button type="button" class="btn-mini primary" id="set-save">Save</button>
+      </div>
+      <div class="set-row">
+        <div><div class="set-name">Sign out</div><div class="set-desc">Back to guest mode</div></div>
+        <button type="button" class="btn-mini" id="set-signout">Sign out</button>
+      </div>
+      <div class="set-row danger">
+        <div><div class="set-name">Clear local data</div><div class="set-desc">Removes pass + player library on this device</div></div>
+        <button type="button" class="btn-mini" id="set-clear">Clear</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- keyboard shortcuts modal -->
+  <div class="modal-backdrop" id="keys-modal" hidden>
+    <div class="modal-card keys-card" role="dialog" aria-modal="true" aria-labelledby="keys-title">
+      <button type="button" class="modal-close" data-close="keys-modal" aria-label="Close">×</button>
+      <h3 id="keys-title">Ink Bot shortcuts</h3>
+      <p class="modal-sub">Click the Ink Bot screen first so it has keyboard focus. Every shortcut is a single key or arrow — no browser or OS conflicts.</p>
+      <table class="keys-table">
+        <tbody>
+          <tr><td><span class="keycap">Space</span> / <span class="keycap">Enter</span></td><td>Play / stop the tape</td></tr>
+          <tr><td><span class="keycap">←</span> / <span class="keycap">→</span></td><td>Previous / next track</td></tr>
+          <tr><td><span class="keycap">↑</span> / <span class="keycap">↓</span></td><td>Volume up / down</td></tr>
+          <tr><td><span class="keycap">S</span></td><td>Stop</td></tr>
+          <tr><td><span class="keycap">R</span></td><td>Flip screen to the track list (REC)</td></tr>
+          <tr><td><span class="keycap">N</span></td><td>Noise layer on / off</td></tr>
+          <tr><td><span class="keycap">F</span></td><td>Cycle EQ effect</td></tr>
+          <tr><td><span class="keycap">E</span></td><td>Eject tape</td></tr>
+          <tr><td><span class="keycap">M</span></td><td>Repeat mode (order · all · one · shuffle)</td></tr>
+          <tr><td><span class="keycap">U</span></td><td>Mute</td></tr>
+          <tr><td><span class="keycap">V</span></td><td>Cycle screen scene</td></tr>
+          <tr><td><span class="keycap">Esc</span></td><td>Close flipped screen · back to chat · stop reading</td></tr>
+        </tbody>
+      </table>
+      <p class="keys-note">When the seek bar is focused, ← / → seek ±10 seconds. Keys are ignored while typing in a field.</p>
+    </div>
+  </div>
+
+  <!-- cart modal -->
+  <div class="modal-backdrop" id="cart-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="cart-title" style="max-width:420px">
+      <button type="button" class="modal-close" data-close="cart-modal" aria-label="Close">×</button>
+      <h3 id="cart-title">Cart</h3>
+      <p class="modal-sub">Tapes waiting for checkout — pay once, they land in your Ink Bot library. <strong>Demo store: no real payment is processed.</strong></p>
+      <ul class="cart-list" id="cart-list"></ul>
+      <div class="cart-total"><span>Total</span><strong id="cart-total">$0.00</strong></div>
+      <div class="modal-actions" style="margin-top:18px">
+        <button type="button" class="paypal-btn" id="cart-checkout" disabled><span class="paypal-mark">PayPal</span> Checkout</button>
+      </div>
+      <div class="redeem-box">
+        <label for="redeem-input">Have a purchase code?</label>
+        <div class="redeem-row">
+          <input type="text" id="redeem-input" placeholder="SZ1-TRIO-FIVE-X7K2" spellcheck="false" autocomplete="off" />
+          <button type="button" class="btn-mini" id="redeem-go">Redeem</button>
+        </div>
+      </div>
+      <p class="modal-note" id="cart-note"></p>
+    </div>
+  </div>
+
+  <!-- paypal checkout modal (simulated) -->
+  <div class="modal-backdrop" id="paypal-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="paypal-title" style="max-width:400px">
+      <button type="button" class="modal-close" data-close="paypal-modal" aria-label="Close">×</button>
+      <h3 id="paypal-title">PayPal checkout</h3>
+      <p class="modal-sub"><strong>Demo checkout — nothing is charged.</strong> This is a preview of the store; your "purchase" only unlocks tapes on this device.</p>
+      <div id="paypal-items" style="font-size:12px;color:var(--sub);margin-bottom:8px"></div>
+      <div class="cart-total" style="border-top:1px solid var(--line);padding-top:10px"><span>Total</span><strong id="paypal-total">$0.00</strong></div>
+      <label for="paypal-email">PayPal email</label>
+      <input type="email" id="paypal-email" placeholder="you@example.com" autocomplete="email" />
+      <div class="modal-actions" style="margin-top:20px">
+        <button type="button" class="paypal-btn" id="paypal-pay"><span class="paypal-mark">PayPal</span> Pay now</button>
+      </div>
+      <p class="modal-note" id="paypal-note"></p>
+    </div>
+  </div>
+
+  <!-- purchase receipt / share codes modal -->
+  <div class="modal-backdrop" id="code-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="code-title" style="max-width:440px">
+      <button type="button" class="modal-close" data-close="code-modal" aria-label="Close">×</button>
+      <h3 id="code-title">Payment complete</h3>
+      <p class="modal-sub">Your tapes are already in the Ink Bot on this device. Use a code to unlock the same tape on another device or share it.</p>
+      <div id="code-list"></div>
+      <p class="modal-note">On another device, open <strong>playlist.html?r=YOUR-CODE</strong> — or paste the code into Cart → "Have a purchase code?".</p>
+    </div>
+  </div>
+
+  <!-- create playlist modal -->
+  <div class="modal-backdrop" id="create-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="create-title" style="max-width:400px">
+      <button type="button" class="modal-close" data-close="create-modal" aria-label="Close">×</button>
+      <h3 id="create-title">New playlist</h3>
+      <p class="modal-sub">Name your tape, then pick songs from the catalog.</p>
+      <label for="create-name">Playlist name</label>
+      <input type="text" id="create-name" placeholder="e.g. Rainy Sunday" maxlength="40" />
+      <div class="modal-actions" style="margin-top:20px">
+        <button type="button" class="btn-mini primary" id="create-go">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- song picker modal (add catalog tracks to a custom playlist) -->
+  <div class="modal-backdrop" id="picker-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="picker-title" style="max-width:460px">
+      <button type="button" class="modal-close" data-close="picker-modal" aria-label="Close">×</button>
+      <h3 id="picker-title">Add songs</h3>
+      <p class="modal-sub">Only tapes you own appear here — owned or free.</p>
+      <label for="picker-search" style="margin-top:0">Filter</label>
+      <input type="text" id="picker-search" placeholder="Search tracks…" />
+      <ul class="picker-list" id="picker-list"></ul>
+      <div class="modal-actions">
+        <button type="button" class="btn-mini primary" id="picker-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="site-config.js?v=3"></script>
+  <script src="playlists.js?v=3"></script>
+  <script>
+    (function () {
+      var playlists = window.SHUIMO_PLAYLISTS || [];
+      var bundles = window.SHUIMO_BUNDLES || [];
+      /* A force-refresh starts a new session: drop the mid-song handoff
+         so the default tape begins at Grandma Says. */
+      try {
+        var nav0 = performance.getEntriesByType('navigation')[0];
+        if (nav0 && nav0.type === 'reload') { localStorage.removeItem('shuimo.np.v1'); localStorage.removeItem('shuimo.bgm.off'); }
+      } catch (e) {}
+      /* warm the HTTP cache for the handoff track so the Ink Bot resume
+         doesn't wait on the network a second time */
+      try {
+        var np0 = JSON.parse(localStorage.getItem('shuimo.np.v1') || 'null');
+        var tr0 = np0 && np0.pl && (np0.pl.tracks || [])[np0.ti || 0];
+        if (tr0 && tr0.url && !document.querySelector('link[data-np-preload]')) {
+          var l0 = document.createElement('link');
+          l0.rel = 'preload'; l0.as = 'fetch'; l0.href = tr0.url;
+          l0.setAttribute('data-np-preload', '1'); l0.crossOrigin = 'use-credentials';
+          document.head.appendChild(l0);
+        }
+      } catch (e) {}
+      var grid = document.getElementById('pl-grid');
+      var countEl = document.getElementById('pl-count');
+      var songCountEl = document.getElementById('song-count');
+      var shell = document.getElementById('pl-shell');
+      var filter = 'all';
+      var view = 'playlists';
+      var plQuery = '';
+      var songQuery = '';
+      var detailId = new URLSearchParams(location.search).get('pl') || '';
+
+      var totalTracks = playlists.reduce(function (s, p) { return s + p.count; }, 0);
+      document.getElementById('stat-tapes').textContent = playlists.length;
+      document.getElementById('stat-tracks').textContent = totalTracks;
+      document.getElementById('stat-index').textContent = totalTracks;
+      var songsTab = document.querySelector('.view-tab[data-view="songs"]');
+      if (songsTab) songsTab.textContent = 'Songs · ' + totalTracks;
+
+      function esc(s) {
+        return String(s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      /* ---------------- single Ink Bot drawer (right side only) ---------------- */
+      var LS_PANELS = 'shuimo.panels.v3';
+      /* panel starts hidden — the catalog is the star; tabs/toggles reveal it */
+      var panels = { right: false };
+      try { panels = Object.assign(panels, JSON.parse(localStorage.getItem(LS_PANELS) || '{}')); } catch (e) {}
+      /* narrow screens: overlay starts closed every visit (session-only state) */
+      var narrowOpen = { right: false };
+      var narrowMQ = window.matchMedia('(max-width: 1240px)');
+
+      function applyPanels() {
+        var open = narrowMQ.matches ? narrowOpen.right : !!panels.right;
+        shell.classList.toggle('right-on', open);
+        var el = document.getElementById('pt-right');
+        if (el) { el.classList.toggle('on', open); el.setAttribute('aria-pressed', String(open)); }
+        /* edge tab doubles as the obvious collapse handle while open */
+        var tr = document.querySelector('.panel-tab-right');
+        if (tr) tr.textContent = open ? 'INK BOT · Hide' : 'INK BOT · Show';
+        /* header & footer live outside .pl-shell — tag them directly so the
+           top bar slides its contents left of the open drawer */
+        var hdr = document.querySelector('.pl-header'), ftr = document.querySelector('.pl-footer');
+        if (hdr) hdr.classList.toggle('right-on', open);
+        if (ftr) ftr.classList.toggle('right-on', open);
+      }
+      function setPanel(open) {
+        panels.right = open;
+        narrowOpen.right = open;
+        try { localStorage.setItem(LS_PANELS, JSON.stringify(panels)); } catch (e) {}
+        applyPanels();
+      }
+      document.querySelectorAll('[data-hide]').forEach(function (b) {
+        b.addEventListener('click', function () { setPanel(false); });
+      });
+      document.querySelectorAll('.panel-tab').forEach(function (b) {
+        b.addEventListener('click', function () {
+          setPanel(!(narrowMQ.matches ? narrowOpen.right : panels.right));
+        });
+      });
+      var ptBtn = document.getElementById('pt-right');
+      if (ptBtn) ptBtn.addEventListener('click', function () {
+        setPanel(!(narrowMQ.matches ? narrowOpen.right : panels.right));
+      });
+      var keysBtn = document.getElementById('keys-btn');
+      if (keysBtn) keysBtn.addEventListener('click', function () { openModal('keys-modal'); });
+      var likedTab = document.getElementById('liked-tab');
+      if (likedTab) likedTab.addEventListener('click', function () { openDetail(LIKED_ID); });
+      window.addEventListener('resize', applyPanels);
+      applyPanels();
+
+      /* drawer width = the Ink Bot's exact rendered width — zero gaps, the
+         device keeps its designed proportions and simply scales to fit */
+      var chatFrame = document.getElementById('chat-frame');
+      function liveDeckFrame() {
+        try {
+          if (window !== window.top && window.top.__shuimoKeep && window.top.__shuimoKeep.iframe)
+            return window.top.__shuimoKeep.iframe;
+        } catch (e) {}
+        return chatFrame;
+      }
+      /* first real gesture anywhere -> the Ink Bot iframe gets inkGesture and
+         retries its (autoplay-blocked) music start; same-origin frames
+         inherit the activation, so this is what "tap anywhere" means */
+      var gestureSentPl = false;
+      function sendPlGesture() {
+        try { var dg = liveDeckFrame(); if (dg && dg.contentWindow) dg.contentWindow.postMessage({ inkGesture: true }, location.origin); } catch (e) {}
+      }
+      document.addEventListener('pointerdown', function () {
+        if (gestureSentPl) return;
+        gestureSentPl = true;
+        sendPlGesture(); setTimeout(sendPlGesture, 900); setTimeout(sendPlGesture, 2200);
+      }, { capture: true, once: true });
+      if (chatFrame) chatFrame.addEventListener('load', function () { if (gestureSentPl) sendPlGesture(); });
+      function fitPanelWidth() {
+        try {
+          var live = liveDeckFrame();
+          var d = live && live.contentDocument;
+          var de = d && d.documentElement && d.documentElement.style;
+          var bw = parseFloat(de && de.getPropertyValue('--bw')) || 351;
+          var bh = parseFloat(de && de.getPropertyValue('--bh')) || 1000;
+          var hi = chatFrame.clientHeight || (window.innerHeight - 40);
+          var sc = parseFloat(de && de.getPropertyValue('--s')) || 0;
+          var w = bw * (sc > 0 ? sc : hi / bh);
+          w = Math.max(230, Math.min(560, Math.round(w)));
+          shell.style.setProperty('--panel-w', w + 'px');
+        } catch (e) {}
+      }
+      if (chatFrame) {
+        chatFrame.addEventListener('load', fitPanelWidth);
+        window.addEventListener('resize', fitPanelWidth);
+        [400, 1200, 2600].forEach(function (ms) { setTimeout(fitPanelWidth, ms); });
+      }
+
+      /* ---------------- web catalog -> Ink Bot library ---------------- */
+      function findPl(id) {
+        for (var i = 0; i < playlists.length; i++) if (playlists[i].id === id) return playlists[i];
+        return null;
+      }
+      function trackTitle(t) { return typeof t === 'string' ? t : (t && (t.title || t.name)) || ''; }
+      function trackUrl(p, i) {
+        var t = (p.tracks || [])[i];
+        if (t == null) return '';
+        if (typeof t === 'object' && t.url) return t.url;
+        var title = trackTitle(t);
+        /* the one bundled demo song ships inside app/media */
+        if (title === 'Cafe Sunbeams') return 'media/Cafe%20Sunbeams.m4a';
+        var base = (window.SHUIMO_CONFIG && window.SHUIMO_CONFIG.audioBase) || '';
+        var file = (p.files || [])[i] || '';
+        if (base && p.audioDir && file) {
+          var dir = String(p.audioDir).split('/').map(encodeURIComponent).join('/');
+          return base.replace(/\/+$/, '') + '/' + dir + '/' + encodeURIComponent(file);
+        }
+        return '';
+      }
+      var LS_LIB = 'inkbot.busic.library.v2';
+      function libRead() {
+        try { var l = JSON.parse(localStorage.getItem(LS_LIB) || 'null'); if (l && Array.isArray(l.playlists)) return l; } catch (e) {}
+        return { playlists: [] };
+      }
+      function libWrite(l) { try { localStorage.setItem(LS_LIB, JSON.stringify(l)); } catch (e) {} }
+      function ensureMine(lib) {
+        if (!lib.playlists.some(function (p) { return p.id === 'mine'; }))
+          lib.playlists.push({ id: 'mine', name: 'MY MUSIC', kind: 'loc', tracks: [] });
+      }
+      function tapeEntry(p, maxTracks) {
+        var n = (p.tracks || []).length;
+        if (maxTracks > 0 && maxTracks < n) n = maxTracks;
+        return { id: 'web-' + p.id, name: String(p.title || p.id).toUpperCase() + (maxTracks > 0 && maxTracks < (p.tracks || []).length ? ' · PREVIEW' : ''), kind: 'loc',
+          tracks: (p.tracks || []).slice(0, n).map(function (t, i) {
+            var tr = { id: 'web-' + p.id + '-' + i, title: trackTitle(t), artist: p.artist || '' };
+            var f = (p.files || [])[i]; if (f) tr.file = f;
+            var u = trackUrl(p, i); if (u) tr.url = u;
+            return tr;
+          }) };
+      }
+      /* press a catalog tape into the Ink Bot's local library — used both when
+         the user hits play AND when they merely save the tape (Spotify-style:
+         saving = adding to your library) */
+      function upsertTape(entry) {
+        var lib = libRead(); ensureMine(lib);
+        var ex = null;
+        lib.playlists.forEach(function (q) { if (q.id === entry.id) ex = q; });
+        if (ex) { ex.tracks = entry.tracks; ex.name = entry.name; } else lib.playlists.push(entry);
+        libWrite(lib);
+      }
+      function removeTape(id) {
+        var lib = libRead();
+        lib.playlists = lib.playlists.filter(function (q) { return q.id !== id; });
+        libWrite(lib);
+      }
+      /* nudge the live deck to re-read the library so saved tapes appear in
+         its tape list immediately, without a page reload */
+      function pokeDeck() {
+        try {
+          var w = liveDeckFrame() && liveDeckFrame().contentWindow;
+          var bf = w && w.document && w.document.getElementById('busic-frame');
+          var bw = bf && bf.contentWindow;
+          if (bw && bw.busicReload) bw.busicReload();
+        } catch (e) {}
+      }
+      /* the web player starts with only the bundled BGM + empty MY MUSIC;
+         catalog tapes enter the library on play or on save */
+      function syncLibrary(plId, maxTracks) {
+        var p = plId ? findPl(plId) : null;
+        if (!p) return;
+        upsertTape(tapeEntry(p, maxTracks));
+        /* user picked real music — the default BGM tape bows out for good */
+        var lib = libRead();
+        lib.playlists = lib.playlists.filter(function (q) { return q.id !== 'shuimo-bgm'; });
+        libWrite(lib);
+        try { localStorage.setItem('shuimo.bgm.off', '1'); } catch (e) {}
+      }
+
+      /* click a track anywhere -> the Ink Bot drawer slides in on the right,
+         jumps to the Music tab and the track starts playing */
+      var PREVIEW_N = 3;   /* unowned paid tapes: first N tracks are the preview */
+      function previewOk(plId, ti) {
+        var p = findPl(plId);
+        return !!(p && +p.price > 0 && !owns(p.id) && (ti || 0) < PREVIEW_N);
+      }
+      function playTrack(plId, ti) {
+        var p = findPl(plId); if (!p) return;
+        if (p.soon) { toast(p.title + ' — coming soon'); return; }
+        if (+p.price > 0 && !owns(p.id) && !previewOk(plId, ti)) { buyPrompt(p); return; }
+        /* unowned paid tape -> only the preview slice enters the deck,
+           so tracks past PREVIEW_N stay locked even inside the player */
+        syncLibrary(plId, (+p.price > 0 && !owns(p.id)) ? PREVIEW_N : 0);
+        setPanel(true);
+        fitPanelWidth();
+        var f = liveDeckFrame(), n = 0;
+        (function send() {
+          try {
+            var w = f && f.contentWindow;
+            if (w && w.__inkPlayTrack) { w.__inkPlayTrack('web-' + plId, ti || 0, true); return; }
+            if (w && w.busicPlayAt) {
+              var r = w.busicReload && w.busicReload();
+              var go = function () { try { w.busicPlayAt('web-' + plId, ti || 0, true); } catch (e) {} };
+              if (r && r.then) r.then(go); else go();
+              return;
+            }
+          } catch (e) {}
+          if (n++ < 40) setTimeout(send, 150);
+        })();
+      }
+
+      /* ---------------- favorites + share ---------------- */
+      var LS_FAV = 'shuimo.favs.v1';
+      var favs = {};
+      try { favs = JSON.parse(localStorage.getItem(LS_FAV) || '{}') || {}; } catch (e) {}
+      function favKey(pid, i) { return pid + ':' + i; }
+      function isFav(pid, i) { return !!favs[favKey(pid, i)]; }
+      function favCount() { return Object.keys(favs).length; }
+      function toggleFav(pid, i, btn) {
+        var k = favKey(pid, i);
+        if (favs[k]) delete favs[k]; else favs[k] = Date.now();
+        try { localStorage.setItem(LS_FAV, JSON.stringify(favs)); } catch (e) {}
+        syncLikedTape();
+        pokeDeck();
+        if (btn) { btn.classList.toggle('on', !!favs[k]); btn.textContent = favs[k] ? '♥' : '♡'; btn.setAttribute('aria-label', favs[k] ? 'Remove from favorites' : 'Add to favorites'); }
+        if (detailId === 'liked') renderDetail();
+      }
+
+      /* ---------------- saved tapes + Liked Songs (Spotify-style) ---------------- */
+      var LS_PLFAV = 'shuimo.plfavs.v1';
+      var plFavs = {};
+      try { plFavs = JSON.parse(localStorage.getItem(LS_PLFAV) || '{}') || {}; } catch (e) {}
+      function isPlFav(id) { return !!plFavs[id]; }
+      function togglePlFav(id, btn) {
+        var p = findPl(id);
+        if (plFavs[id]) {
+          delete plFavs[id];
+          /* unsaving also pulls the tape out of the Ink Bot library */
+          if (p) removeTape('web-' + id);
+        } else {
+          plFavs[id] = Date.now();
+          /* saving a tape = adding it to the local player's library — it
+             shows up in the deck's tape list without needing a play first.
+             Unowned paid tapes save as preview-only so the deck can't
+             play past the preview slice */
+          if (p) upsertTape(tapeEntry(p, (+p.price > 0 && !owns(p.id)) ? PREVIEW_N : 0));
+        }
+        try { localStorage.setItem(LS_PLFAV, JSON.stringify(plFavs)); } catch (e) {}
+        pokeDeck();
+        if (btn) { btn.classList.toggle('on', !!plFavs[id]); btn.textContent = plFavs[id] ? '♥' : '♡'; btn.setAttribute('aria-label', plFavs[id] ? 'Remove saved tape' : 'Save tape'); }
+        if (btn && btn.classList.contains('pl-fav')) {
+          var card = btn.closest('.pl-card');
+          if (card) {
+            var tag = card.querySelector('.pl-saved-tag');
+            if (plFavs[id] && !tag) { var s = document.createElement('span'); s.className = 'pl-saved-tag'; s.textContent = 'Saved'; card.querySelector('.pl-cover').appendChild(s); }
+            if (!plFavs[id] && tag) tag.remove();
+          }
+        }
+      }
+      var LIKED_ID = 'liked';
+      function likedEntries() {
+        var out = [];
+        playlists.forEach(function (p) {
+          (p.tracks || []).forEach(function (t, i) {
+            /* locked preview tracks of unowned paid tapes never enter
+               Liked Songs — otherwise the deck tape would leak them */
+            if (+p.price > 0 && !owns(p.id) && i >= PREVIEW_N) return;
+            var k = favKey(p.id, i);
+            if (favs[k]) out.push({ pid: p.id, pl: p, i: i, ts: favs[k] || 0, title: trackTitle(t), artist: p.artist || '', dur: (p.dur || [])[i] || '' });
+          });
+        });
+        out.sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+        return out;
+      }
+      function likedPlaylist() {
+        var e = likedEntries();
+        return { id: LIKED_ID, title: 'Liked Songs', artist: 'Your library', genre: 'Collection', cover: '', count: e.length, liked: true };
+      }
+      /* materialize Liked Songs as a real tape inside the Ink Bot library so
+         the deck itself can browse/play the collection — kept in sync every
+         time a track favorite changes */
+      function syncLikedTape() {
+        var e = likedEntries();
+        if (!e.length) { removeTape('web-liked'); return; }
+        upsertTape({ id: 'web-liked', name: 'LIKED SONGS', kind: 'loc',
+          tracks: e.map(function (en) {
+            var tr = { id: 'liked-' + en.pid + '-' + en.i, title: en.title, artist: en.artist || '' };
+            var u = trackUrl(en.pl, en.i); if (u) tr.url = u;
+            var f = (en.pl.files || [])[en.i]; if (f) tr.file = f;
+            return tr;
+          }) });
+      }
+      /* ---------------- store: entitlements, cart, custom playlists ---------------- */
+      function uid() { return (user && (user.email || user.name)) || 'guest'; }
+      function entRead() {
+        try { return JSON.parse(localStorage.getItem('shuimo.ent.' + uid() + '.v1') || '{}') || {}; } catch (e) { return {}; }
+      }
+      function entWrite(o) { try { localStorage.setItem('shuimo.ent.' + uid() + '.v1', JSON.stringify(o)); } catch (e) {} }
+      function findBundle(id) {
+        for (var i = 0; i < bundles.length; i++) if (bundles[i].id === id) return bundles[i];
+        return null;
+      }
+      function sellable(id) { return findPl(id) || findBundle(id); }
+      function cyrb53(str) {
+        var h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+        for (var i = 0, ch; i < str.length; i++) {
+          ch = str.charCodeAt(i);
+          h1 = Math.imul(h1 ^ ch, 2654435761);
+          h2 = Math.imul(h2 ^ ch, 1597334677);
+        }
+        h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+        h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+        return (h2 >>> 0).toString(16) + (h1 >>> 0).toString(16);
+      }
+      function isAdmin() {
+        var em = String((user && user.email) || '').trim().toLowerCase();
+        var list = (window.SHUIMO_CONFIG && window.SHUIMO_CONFIG.adminEmailHashes) || [];
+        return !!em && list.indexOf(cyrb53(em)) >= 0;
+      }
+      function owns(pid) {
+        if (isAdmin()) return true;               /* admin pass unlocks every tape */
+        var p = findPl(pid);
+        if (p && !(+p.price > 0)) return true;       /* free tape */
+        var ent = entRead();
+        if (ent[pid]) return true;
+        if (findBundle(pid)) return !!ent[pid];     /* bundle itself */
+        for (var i = 0; i < bundles.length; i++) {  /* member of an owned bundle */
+          var b = bundles[i];
+          if (ent[b.id] && (b.members || []).indexOf(pid) >= 0) return true;
+        }
+        if (!p) return true;                        /* custom / liked: always owned */
+        return false;
+      }
+      function priceOf(pid) {
+        var p = findPl(pid); if (p) return +p.price || 0;
+        var b = findBundle(pid); return b ? (+b.price || 0) : 0;
+      }
+      function fmtPrice(n) { return '$' + n.toFixed(2); }
+
+      var cart = [];
+      try { cart = JSON.parse(localStorage.getItem('shuimo.cart.v1') || '[]') || []; } catch (e) {}
+      function cartWrite() { try { localStorage.setItem('shuimo.cart.v1', JSON.stringify(cart)); } catch (e) {} paintCart(); }
+      function cartAdd(pid) { if (cart.indexOf(pid) < 0) { cart.push(pid); cartWrite(); } }
+      function cartRemove(i) { cart.splice(i, 1); cartWrite(); }
+      function cartTotal() { return cart.reduce(function (s, id) { return s + priceOf(id); }, 0); }
+      function paintCart() {
+        var n = document.getElementById('cart-n');
+        if (n) { n.hidden = !cart.length; n.textContent = cart.length; }
+        var list = document.getElementById('cart-list');
+        if (!list) return;
+        if (!cart.length) { list.innerHTML = '<li style="border-bottom:0;color:var(--muted)">Cart is empty</li>'; }
+        else list.innerHTML = cart.map(function (id, i) {
+          var s = sellable(id);
+          return '<li><span class="ct">' + esc(s ? s.title : id) + '</span>'
+            + '<span class="cp">' + fmtPrice(priceOf(id)) + '</span>'
+            + '<button type="button" class="cx" data-cx="' + i + '" aria-label="Remove">×</button></li>';
+        }).join('');
+        document.getElementById('cart-total').textContent = fmtPrice(cartTotal());
+        document.getElementById('cart-checkout').disabled = !cart.length;
+      }
+      function openCart() { paintCart(); openModal('cart-modal'); }
+
+      function toast(msg) {
+        var t = document.getElementById('toast');
+        t.textContent = msg; t.classList.add('show');
+        clearTimeout(t._h); t._h = setTimeout(function () { t.classList.remove('show'); }, 2600);
+      }
+
+      /* checkout: simulated PayPal — swap PAYPAL_HOOK for a real endpoint later */
+      function openCheckout() {
+        if (!cart.length) return;
+        document.getElementById('paypal-items').innerHTML = cart.map(function (id) {
+          var s = sellable(id); return '<div>' + esc(s ? s.title : id) + ' — ' + fmtPrice(priceOf(id)) + '</div>';
+        }).join('');
+        document.getElementById('paypal-total').textContent = fmtPrice(cartTotal());
+        document.getElementById('paypal-note').hidden = true;
+        var pay = document.getElementById('paypal-pay');
+        pay.disabled = false; pay.innerHTML = '<span class="paypal-mark">PayPal</span> Demo pay';
+        openModal('paypal-modal');
+      }
+      /* purchase share code: SZ1-<TAPE>-<SIG> — paste it into the cart's
+         "Have a code?" box or open playlist.html?r=<code> on any device to
+         unlock the same tape there. SIG is a cosmetic checksum (the catalog
+         audio is public anyway — the code is a receipt, not DRM). */
+      function codeSig(pid, ts) {
+        var s = pid + '|' + ts + '|shuimo', h = 0;
+        for (var i = 0; i < s.length; i++) { h = (h * 31 + s.charCodeAt(i)) >>> 0; }
+        return h.toString(36).slice(-4).toUpperCase();
+      }
+      function makeCode(pid, ts) {
+        return 'SZ1-' + String(pid).toUpperCase().replace(/-/g, '-') + '-' + codeSig(pid, ts);
+      }
+      function parseCode(c) {
+        var m = /^SZ1-([A-Z0-9-]+)-([A-Z0-9]{4,8})$/i.exec(String(c || '').trim());
+        if (!m) return null;
+        var pid = m[1].toLowerCase();
+        return findPl(pid) ? pid : null;
+      }
+      function serverIssue(pid) {
+        return fetch('/api/issue?pid=' + encodeURIComponent(pid)).then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (d) { return d && d.code || null; }).catch(function () { return null; });
+      }
+      function serverEntitle(code) {
+        return fetch('/api/entitle', { method: 'POST', body: code }).then(function (r) { return r.status; })
+          .catch(function () { return 0; });
+      }
+      async function redeemCode(raw, silent) {
+        var pid = parseCode(raw);
+        if (!pid) { if (!silent) toast('Code not recognized'); return false; }
+        var st = await serverEntitle(String(raw).trim());
+        if (st === 403) { if (!silent) toast('Code not recognized'); return false; }
+        var p = findPl(pid);
+        if (!p) return false;
+        var ent = entRead();
+        if (!ent[pid]) { ent[pid] = { ts: Date.now(), order: 'code-' + pid }; entWrite(ent); }
+        upsertTape(tapeEntry(p)); pokeDeck();
+        if (!silent) toast('Unlocked: ' + p.title);
+        renderPlaylists(); if (detailId === pid) renderDetail();
+        return true;
+      }
+      var lastCodes = [];
+      async function completePurchase() {
+        var ent = entRead(), ids = cart.slice(), ts = Date.now();
+        ids.forEach(function (id) {
+          ent[id] = { ts: ts, order: 'demo-' + ts.toString(36) };
+          var b = findBundle(id);
+          if (b) (b.members || []).forEach(function (m) { ent[m] = { ts: ts, order: 'demo-' + ts.toString(36) + '-bundle' }; });
+        });
+        entWrite(ent);
+        var srv = await Promise.all(ids.map(function (id) { return serverIssue(id); }));
+        await Promise.all(srv.filter(Boolean).map(function (c) { return serverEntitle(c); }));
+        lastCodes = ids.map(function (id, i) { return { pid: id, code: srv[i] || makeCode(id, ts) }; });
+        ids.forEach(function (id) { var p = findPl(id); if (p) upsertTape(tapeEntry(p)); });
+        ids.forEach(function (id) { var b = findBundle(id); if (b) (b.members || []).forEach(function (m) { var mp = findPl(m); if (mp) upsertTape(tapeEntry(mp)); }); });
+        pokeDeck();
+        cart = []; cartWrite();
+        document.getElementById('paypal-modal').hidden = true;
+        document.getElementById('cart-modal').hidden = true;
+        paintCodes();
+        openModal('code-modal');
+        renderPlaylists(); if (detailId) renderDetail();
+      }
+      function paintCodes() {
+        var el = document.getElementById('code-list');
+        if (!el) return;
+        el.innerHTML = lastCodes.map(function (c) {
+          var p = findPl(c.pid);
+          return '<div class="code-row"><span class="code-t">' + esc(p ? p.title : c.pid) + '</span>'
+            + '<code class="code-chip">' + esc(c.code) + '</code>'
+            + '<button type="button" class="btn-mini" data-copy="' + esc(c.code) + '">Copy</button></div>';
+        }).join('');
+      }
+
+      /* gate: paid tapes can't play until owned — the tap routes to the store */
+      function buyPrompt(p) {
+        cartAdd(p.id); openCart();
+        toast(p.title + ' added to cart — checkout to unlock');
+      }
+
+      /* ---------------- custom playlists (per signed-in user) ---------------- */
+      function customKey() { return 'shuimo.custom.' + uid() + '.v1'; }
+      function customsRead() { try { return JSON.parse(localStorage.getItem(customKey()) || '[]') || []; } catch (e) { return []; } }
+      function customsWrite(a) { try { localStorage.setItem(customKey(), JSON.stringify(a)); } catch (e) {} }
+      function findCustom(id) { var a = customsRead(); for (var i = 0; i < a.length; i++) if (a[i].id === id) return a[i]; return null; }
+      function customTapeId(id) { return 'web-custom-' + id; }
+      function customEntry(cp) {
+        return { id: customTapeId(cp.id), name: String(cp.name || 'UNTITLED').toUpperCase(), kind: 'loc',
+          tracks: cp.tracks.map(function (ref) {
+            var p = findPl(ref.pid); if (!p) return null;
+            var t = (p.tracks || [])[ref.i]; if (t == null) return null;
+            var tr = { id: 'c-' + cp.id + '-' + ref.pid + '-' + ref.i, title: trackTitle(t), artist: p.artist || '' };
+            var f = (p.files || [])[ref.i]; if (f) tr.file = f;
+            var u = trackUrl(p, ref.i); if (u) tr.url = u;
+            return tr;
+          }).filter(Boolean) };
+      }
+      function syncCustomTape(cp) {
+        var e = customEntry(cp);
+        if (!e.tracks.length) { removeTape(e.id); return; }
+        upsertTape(e); pokeDeck();
+      }
+      function renderCustomDetail() {
+        var cp = findCustom(String(detailId).replace(/^custom-/, ''));
+        if (!cp) { closeDetail(); return; }
+        var rows = cp.tracks.map(function (ref, i) {
+          var p = findPl(ref.pid); var t = p && (p.tracks || [])[ref.i];
+          var title = t != null ? trackTitle(t) : 'Unknown';
+          var dur = p && (p.dur || [])[ref.i] || '–';
+          return '<li data-ci="' + i + '" tabindex="0" role="button" aria-label="Play ' + esc(title) + '">'
+            + '<span class="num">' + String(i + 1).padStart(2, '0') + '</span>'
+            + '<span class="tt">' + esc(title) + (p ? ' <span style="color:var(--muted);font-size:10px">· ' + esc(p.title) + '</span>' : '') + '</span>'
+            + '<span class="dur">' + esc(dur) + '</span>'
+            + '<button type="button" class="share" data-cdel="' + i + '" aria-label="Remove from playlist">×</button></li>';
+        }).join('');
+        document.getElementById('view-detail').innerHTML =
+          '<button type="button" class="back-link" id="detail-back">← All tapes</button>'
+          + '<div class="detail-hero"><div class="detail-cover" style="background:linear-gradient(135deg,#2a2620,#4a4238);display:flex;align-items:center;justify-content:center">'
+          + '<span style="font-size:52px;color:var(--muted);font-weight:300">♪</span></div>'
+          + '<div class="detail-info"><p class="kicker">Custom playlist · ' + esc(uid()) + '</p>'
+          + '<h2>' + esc(cp.name) + '</h2>'
+          + '<p class="d-artist">' + cp.tracks.length + ' track' + (cp.tracks.length === 1 ? '' : 's') + ' · your own tape</p>'
+          + '<div class="detail-actions">'
+          + (cp.tracks.length ? '<button type="button" class="btn-mini primary" id="detail-play" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">▶ Play first track</button>' : '')
+          + '<button type="button" class="btn-mini" id="cp-add">+ Add songs</button>'
+          + '<button type="button" class="btn-mini" id="cp-del">Delete playlist</button>'
+          + '<span class="modal-note" id="detail-note" style="margin:0"></span>'
+          + '</div></div></div>'
+          + (cp.tracks.length ? '<ol class="detail-tracklist">' + rows + '</ol>'
+            : '<p class="empty-note">Empty tape — hit "+ Add songs" to pick tracks from the catalog.</p>');
+        document.getElementById('detail-back').addEventListener('click', closeDetail);
+        var pb = document.getElementById('detail-play');
+        if (pb) pb.addEventListener('click', function () { playCustomTrack(cp.id, 0); });
+        document.getElementById('cp-add').addEventListener('click', function () { openPicker(cp.id); });
+        document.getElementById('cp-del').addEventListener('click', function () {
+          var a = customsRead().filter(function (x) { return x.id !== cp.id; });
+          customsWrite(a); removeTape(customTapeId(cp.id));
+          closeDetail(); renderPlaylists(); toast('Playlist deleted');
+        });
+        var list = document.querySelector('#view-detail .detail-tracklist');
+        if (list) list.addEventListener('click', function (e) {
+          var del = e.target.closest('[data-cdel]');
+          if (del) {
+            cp.tracks.splice(parseInt(del.dataset.cdel, 10), 1);
+            var a2 = customsRead(); a2.forEach(function (x) { if (x.id === cp.id) x.tracks = cp.tracks; }); customsWrite(a2);
+            syncCustomTape(cp); renderCustomDetail(); return;
+          }
+          var li = e.target.closest('li[data-ci]');
+          if (li) playCustomTrack(cp.id, parseInt(li.dataset.ci, 10) || 0);
+        });
+      }
+      function playCustomTrack(cpId, ti) {
+        var cp = findCustom(cpId); if (!cp || !cp.tracks.length) { toast('Playlist is empty'); return; }
+        syncCustomTape(cp);
+        setPanel(true); fitPanelWidth();
+        var f = liveDeckFrame(), n = 0;
+        (function send() {
+          try {
+            var w = f && f.contentWindow;
+            if (w && w.__inkPlayTrack) { w.__inkPlayTrack(customTapeId(cpId), ti || 0, true); return; }
+          } catch (e) {}
+          if (n++ < 40) setTimeout(send, 150);
+        })();
+      }
+      function openCreateModal() {
+        if (!user || !user.name) { openModal('signin-modal'); mountGoogle(); toast('Sign in to create playlists'); return; }
+        document.getElementById('create-name').value = '';
+        openModal('create-modal');
+      }
+      /* song picker: every catalog track the user is allowed to hear */
+      var pickerCpId = '';
+      function openPicker(cpId) {
+        pickerCpId = cpId;
+        document.getElementById('picker-search').value = '';
+        renderPicker('');
+        openModal('picker-modal');
+      }
+      function renderPicker(q) {
+        q = (q || '').toLowerCase();
+        var cp = findCustom(pickerCpId);
+        var have = {};
+        if (cp) cp.tracks.forEach(function (r) { have[r.pid + ':' + r.i] = 1; });
+        var html = '';
+        playlists.forEach(function (p) {
+          if (!owns(p.id)) return;   /* paid & unowned tapes stay locked */
+          (p.tracks || []).forEach(function (t, i) {
+            var title = trackTitle(t);
+            if (q && (title + ' ' + p.title).toLowerCase().indexOf(q) === -1) return;
+            var k = p.id + ':' + i, on = !!have[k];
+            html += '<li data-pp="' + esc(p.id) + '" data-pi="' + i + '">'
+              + '<span class="pn">' + String(i + 1).padStart(2, '0') + '</span>'
+              + '<span class="pt">' + esc(title) + '</span>'
+              + '<span class="pa">' + esc(p.title) + '</span>'
+              + '<button type="button" class="add' + (on ? ' on' : '') + '" data-pick="' + esc(k) + '">' + (on ? '✓' : '+') + '</button></li>';
+          });
+        });
+        document.getElementById('picker-list').innerHTML = html || '<li style="color:var(--muted);justify-content:center">No tracks match.</li>';
+      }
+
+      function validDetail(id) { return !!id && (id === LIKED_ID || !!findPl(id) || !!findCustom(String(id).replace(/^custom-/, ''))); }
+      function shareTrack(p, i) {
+        var title = trackTitle((p.tracks || [])[i]);
+        var url = trackUrl(p, i) || (location.origin + location.pathname + '?pl=' + encodeURIComponent(p.id));
+        var text = title + ' — ' + (p.artist || 'Shuimo Studio') + ' · ' + p.title;
+        function copied() {
+          var n = document.getElementById('detail-note');
+          if (n) n.textContent = 'Link copied';
+          setTimeout(function () { if (n) n.textContent = ''; }, 1800);
+        }
+        if (navigator.share) {
+          navigator.share({ title: p.title, text: text, url: url }).catch(function () {});
+        } else if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(url).then(copied, function () {});
+        }
+      }
+
+      /* ---------------- playlist detail (?pl=id) — in-page, no reload ----------------
+         Catalog <-> detail swaps views in the same document so the Ink Bot's
+         music never reloads or skips a beat. */
+      function openDetail(id) {
+        if (!validDetail(id)) return;
+        detailId = id;
+        try { history.pushState({ pl: id }, '', 'playlist.html?pl=' + encodeURIComponent(id)); } catch (e) {}
+        renderDetail();
+        applyDetailView();
+        window.scrollTo({ top: 0 });
+      }
+      function closeDetail() {
+        detailId = '';
+        try { history.pushState({}, '', 'playlist.html'); } catch (e) {}
+        applyDetailView();
+        renderPlaylists();
+        window.scrollTo({ top: 0 });
+      }
+      window.addEventListener('popstate', function () {
+        var id = new URLSearchParams(location.search).get('pl') || '';
+        if (id === detailId) return;
+        detailId = id;
+        if (validDetail(id)) renderDetail();
+        applyDetailView();
+        window.scrollTo({ top: 0 });
+      });
+
+      function renderDetail() {
+        if (detailId === LIKED_ID) { renderLikedDetail(); return; }
+        if (/^custom-/.test(detailId)) { renderCustomDetail(); return; }
+        var p = findPl(detailId);
+        if (!p) return;
+        var price = +p.price || 0, owned = owns(p.id);
+        var durs = p.dur || [];
+        var totalSec = 0, known = 0;
+        durs.forEach(function (d) { var m = /^(\d+):(\d+)$/.exec(d || ''); if (m) { totalSec += (+m[1]) * 60 + (+m[2]); known++; } });
+        var totalStr = known ? Math.floor(totalSec / 60) + ' min ' + (totalSec % 60) + ' sec' : '–';
+        var favCount = 0;
+        (p.tracks || []).forEach(function (_, i) { if (isFav(p.id, i)) favCount++; });
+        var locked = price > 0 && !owned;
+        var rows = (p.tracks || []).map(function (t, i) {
+          var title = trackTitle(t);
+          var has = !!trackUrl(p, i);
+          var on = isFav(p.id, i);
+          var isLocked = locked && i >= PREVIEW_N;
+          return '<li data-i="' + i + '"' + (isLocked ? ' class="locked"' : '') + ' tabindex="0" role="button" aria-label="' + (isLocked ? 'Locked — ' + esc(title) : 'Play ' + esc(title)) + '">'
+            + '<span class="num">' + (isLocked ? '🔒' : String(i + 1).padStart(2, '0')) + '</span>'
+            + '<span class="tt">' + esc(title) + (locked && i < PREVIEW_N ? ' <span class="pv-tag">PREVIEW</span>' : '') + '</span>'
+            + '<span class="dur">' + esc(durs[i] || '–') + '</span>'
+            + (isLocked ? '' : '<button type="button" class="fav' + (on ? ' on' : '') + '" data-fav="' + i + '" aria-label="' + (on ? 'Remove from favorites' : 'Add to favorites') + '">' + (on ? '♥' : '♡') + '</button>'
+            + '<button type="button" class="share" data-share="' + i + '" aria-label="Share ' + esc(title) + '">↗</button>')
+            + '</li>';
+        }).join('');
+        var tags = '<span class="dtag solid">' + esc(p.genre) + '</span>'
+          + (price > 0 ? (owned ? '<span class="dtag solid">Owned</span>' : '<span class="dtag price">' + fmtPrice(price) + '</span>') : '<span class="dtag">Free tape</span>')
+          + '<span class="dtag">' + p.count + ' tracks</span><span class="dtag">MP3</span>'
+          + (p.moods || []).map(function (m) { return '<span class="dtag">' + esc(m) + '</span>'; }).join('');
+        document.getElementById('view-detail').innerHTML =
+          '<button type="button" class="back-link" id="detail-back">← All tapes</button>'
+          + '<div class="detail-hero">'
+          + '<div class="detail-cover"><img src="' + esc(p.cover) + '" alt="' + esc(p.title) + ' cover" />'
+          + '<span class="detail-count">' + p.count + ' tracks · ' + esc(p.genre) + '</span></div>'
+          + '<div class="detail-info"><p class="kicker">' + esc(p.artist) + ' · Shuimo Studio</p>'
+          + '<h2>' + esc(p.title) + '</h2>'
+          + '<p class="d-artist">' + esc(p.album && p.album !== p.title ? p.album : 'Soundtrack') + '</p>'
+          + (p.desc ? '<p class="d-desc">' + esc(p.desc) + '</p>' : '')
+          + '<div class="detail-tags">' + tags + '</div>'
+          + '<div class="detail-stats">'
+          + '<div><strong>' + p.count + '</strong><span>Tracks</span></div>'
+          + '<div><strong>' + totalStr + '</strong><span>Runtime</span></div>'
+          + '<div><strong>' + favCount + '</strong><span>Favorited</span></div>'
+          + '<div><strong>MP3</strong><span>Format</span></div>'
+          + '</div>'
+          + '<div class="detail-actions">'
+          + (price > 0 && !owned
+            ? '<button type="button" class="btn-mini primary" id="detail-buy" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">Buy for ' + fmtPrice(price) + '</button>'
+              + '<button type="button" class="btn-mini" id="detail-preview">▶ Preview</button>'
+              + '<span class="modal-note" style="margin:0">Preview = first ' + PREVIEW_N + ' tracks</span>'
+            : '<button type="button" class="btn-mini primary" id="detail-play" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">▶ Play first track</button>')
+          + '<button type="button" class="btn-mini" id="detail-save">' + (isPlFav(p.id) ? '♥ Saved' : '♡ Save tape') + '</button>'
+          + '<button type="button" class="btn-mini" id="detail-copy">Copy link</button>'
+          + '<span class="modal-note" id="detail-note" style="margin:0"></span>'
+          + '</div></div></div>'
+          + '<ol class="detail-tracklist">' + rows + '</ol>';
+        document.getElementById('detail-back').addEventListener('click', closeDetail);
+        var buyBtn = document.getElementById('detail-buy');
+        if (buyBtn) buyBtn.addEventListener('click', function () { buyPrompt(p); });
+        var pvBtn = document.getElementById('detail-preview');
+        if (pvBtn) pvBtn.addEventListener('click', function () { playTrack(p.id, 0); });
+        var playBtn = document.getElementById('detail-play');
+        if (playBtn) playBtn.addEventListener('click', function () { playTrack(p.id, 0); });
+        document.getElementById('detail-save').addEventListener('click', function (e) {
+          togglePlFav(p.id, e.currentTarget);
+          e.currentTarget.textContent = isPlFav(p.id) ? '♥ Saved' : '♡ Save tape';
+        });
+        document.getElementById('detail-copy').addEventListener('click', function () {
+          var n = document.getElementById('detail-note');
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(location.href).then(function () { n.textContent = 'Link copied'; setTimeout(function(){n.textContent='';},1800); }, function () { n.textContent = location.href; });
+          } else n.textContent = location.href;
+        });
+        var list = document.querySelector('#view-detail .detail-tracklist');
+        list.addEventListener('click', function (e) {
+          var fv = e.target.closest('button[data-fav]');
+          if (fv) { e.stopPropagation(); toggleFav(p.id, parseInt(fv.dataset.fav, 10), fv); return; }
+          var sh = e.target.closest('button[data-share]');
+          if (sh) { e.stopPropagation(); shareTrack(p, parseInt(sh.dataset.share, 10)); return; }
+          var li = e.target.closest('li[data-i]');
+          if (li) playTrack(p.id, parseInt(li.dataset.i, 10) || 0);
+        });
+        list.addEventListener('keydown', function (e) {
+          if (e.key !== 'Enter' && e.key !== ' ') return;
+          var li = e.target.closest('li[data-i]');
+          if (li) { e.preventDefault(); playTrack(p.id, parseInt(li.dataset.i, 10) || 0); }
+        });
+      }
+      /* Liked Songs — a virtual playlist aggregating every favorited track,
+         newest favorite first (Spotify's Liked Songs, local edition) */
+      function renderLikedDetail() {
+        var entries = likedEntries();
+        var totalSec = 0, artists = {};
+        entries.forEach(function (en) {
+          var m = /^(\d+):(\d+)$/.exec(en.dur || '');
+          if (m) totalSec += (+m[1]) * 60 + (+m[2]);
+          if (en.artist) artists[en.artist] = 1;
+        });
+        var totalStr = entries.length ? Math.floor(totalSec / 60) + ' min' : '–';
+        var rows = entries.map(function (en, i) {
+          var on = isFav(en.pid, en.i);
+          return '<li data-pid="' + esc(en.pid) + '" data-i="' + en.i + '" tabindex="0" role="button" aria-label="Play ' + esc(en.title) + '">'
+            + '<span class="num">' + String(i + 1).padStart(2, '0') + '</span>'
+            + '<span class="tt">' + esc(en.title) + '<span style="color:var(--muted);font-size:10px;letter-spacing:.08em;margin-left:8px">' + esc(en.artist) + '</span></span>'
+            + '<span class="dur">' + esc(en.dur || '–') + '</span>'
+            + '<button type="button" class="fav' + (on ? ' on' : '') + '" data-fav-pid="' + esc(en.pid) + '" data-fav-i="' + en.i + '" aria-label="Remove from favorites">' + (on ? '♥' : '♡') + '</button>'
+            + '</li>';
+        }).join('');
+        document.getElementById('view-detail').innerHTML =
+          '<button type="button" class="back-link" id="detail-back">← All tapes</button>'
+          + '<div class="detail-hero">'
+          + '<div class="detail-cover liked"><span class="liked-glyph">♥</span>'
+          + '<span class="detail-count">' + entries.length + ' songs</span></div>'
+          + '<div class="detail-info"><p class="kicker">' + esc(likedPlaylist().artist) + ' · Shuimo Studio</p>'
+          + '<h2>Liked Songs</h2>'
+          + '<p class="d-artist">' + Object.keys(artists).length + ' artist' + (Object.keys(artists).length === 1 ? '' : 's') + ' · ' + esc(totalStr) + ' listened</p>'
+          + '<div class="detail-tags"><span class="dtag solid">Collection</span><span class="dtag">' + entries.length + ' songs</span><span class="dtag">Auto-updated</span></div>'
+          + '<div class="detail-stats">'
+          + '<div><strong>' + entries.length + '</strong><span>Songs</span></div>'
+          + '<div><strong>' + totalStr + '</strong><span>Runtime</span></div>'
+          + '<div><strong>' + Object.keys(artists).length + '</strong><span>Artists</span></div>'
+          + '<div><strong>♥</strong><span>Favorites</span></div>'
+          + '</div>'
+          + '<div class="detail-actions">'
+          + (entries.length ? '<button type="button" class="btn-mini primary" id="detail-play" style="background:var(--ink);color:var(--bg);border-color:var(--ink)">▶ Play first song</button>' : '')
+          + '<span class="modal-note" id="detail-note" style="margin:0"></span>'
+          + '</div></div></div>'
+          + (entries.length
+            ? '<ol class="detail-tracklist">' + rows + '</ol>'
+            : '<p class="empty-note">Nothing liked yet — tap ♡ on any track to build your Liked Songs.</p>');
+        document.getElementById('detail-back').addEventListener('click', closeDetail);
+        var playBtn = document.getElementById('detail-play');
+        if (playBtn) playBtn.addEventListener('click', function () { playTrack(entries[0].pid, entries[0].i); });
+        var list = document.querySelector('#view-detail .detail-tracklist');
+        if (list) {
+          list.addEventListener('click', function (e) {
+            var fv = e.target.closest('button[data-fav-pid]');
+            if (fv) { e.stopPropagation(); toggleFav(fv.dataset.favPid, parseInt(fv.dataset.favI, 10), fv); return; }
+            var li = e.target.closest('li[data-pid]');
+            if (li) playTrack(li.dataset.pid, parseInt(li.dataset.i, 10) || 0);
+          });
+          list.addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' && e.key !== ' ') return;
+            var li = e.target.closest('li[data-pid]');
+            if (li) { e.preventDefault(); playTrack(li.dataset.pid, parseInt(li.dataset.i, 10) || 0); }
+          });
+        }
+      }
+
+      function applyDetailView() {
+        var on = validDetail(detailId);
+        var hero = document.querySelector('.pl-hero');
+        var tabs = document.querySelector('.view-tabs');
+        if (hero) hero.hidden = on;
+        if (tabs) tabs.hidden = on;
+        document.getElementById('view-playlists').hidden = on || view !== 'playlists';
+        document.getElementById('view-songs').hidden = on || view !== 'songs';
+        document.getElementById('view-detail').hidden = !on;
+      }
+
+      /* ---------------- playlists view ---------------- */
+      function renderPlaylists() {
+        var q = plQuery.trim().toLowerCase();
+        var shown = playlists.filter(function (p) {
+          if (filter === 'saved' && !isPlFav(p.id)) return false;
+          if (filter !== 'all' && filter !== 'saved' && p.genre !== filter) return false;
+          if (q && (p.title + ' ' + p.album + ' ' + p.artist).toLowerCase().indexOf(q) === -1) return false;
+          return true;
+        });
+        countEl.textContent = shown.length + ' of ' + playlists.length + ' tapes';
+        var likedN = document.getElementById('liked-n');
+        if (likedN) likedN.textContent = favCount() ? String(favCount()) : '';
+        var cards = shown.map(function (p) {
+          var saved = isPlFav(p.id);
+          var price = +p.price || 0, owned = owns(p.id);
+          return '<article class="pl-card' + (saved ? ' open' : '') + '" data-id="' + esc(p.id) + '" tabindex="0" role="link" aria-label="' + esc(p.title) + ' — ' + p.count + ' tracks">'
+            + '<div class="pl-cover"><img src="' + esc(p.cover) + '" alt="' + esc(p.title) + ' cover" loading="lazy" />'
+            + '<span class="pl-genre">' + esc(p.genre) + '</span>'
+            + '<button type="button" class="pl-fav' + (saved ? ' on' : '') + '" data-plfav="' + esc(p.id) + '" aria-label="' + (saved ? 'Remove saved tape' : 'Save tape') + '">' + (saved ? '♥' : '♡') + '</button>'
+            + (saved ? '<span class="pl-saved-tag">Saved</span>' : '')
+            + (p.soon ? '<span class="pl-price-tag" style="border-style:dashed">Soon</span>'
+              : (price > 0 ? '<span class="pl-price-tag' + (owned ? ' owned' : '') + '">' + (owned ? 'Owned' : fmtPrice(price)) + '</span>'
+              + (!owned ? '<span class="pl-price-tag" style="opacity:.65">▶ Preview</span>' : '') : ''))
+            + '</div>'
+            + '<div class="pl-body"><h3>' + esc(p.title) + '</h3>'
+            + '<p class="artist">' + esc(p.artist) + (p.album && p.album !== p.title ? ' · ' + esc(p.album) : '') + '</p>'
+            + '<div class="pl-meta"><span>' + p.count + ' tracks</span><span class="pl-price">' + (p.soon ? 'Coming soon' : (price > 0 ? (owned ? 'Owned' : fmtPrice(price)) : 'Free')) + '</span></div>'
+            + '</div></article>';
+        }).join('');
+        var customCards = (filter === 'all' && !q) ? customsRead().map(function (cp) {
+          return '<article class="pl-card pl-custom" data-id="custom-' + esc(cp.id) + '" tabindex="0" role="link" aria-label="' + esc(cp.name) + ' — your playlist">'
+            + '<div class="pl-cover custom-cover"><span class="custom-glyph">♪</span></div>'
+            + '<div class="pl-body"><h3>' + esc(cp.name) + '</h3>'
+            + '<p class="artist">Your playlist · ' + cp.tracks.length + ' track' + (cp.tracks.length === 1 ? '' : 's') + '</p>'
+            + '<div class="pl-meta"><span>Custom</span><span class="open">Open →</span></div>'
+            + '</div></article>';
+        }).join('') : '';
+        var bundleCards = (filter === 'all' && !q) ? bundles.map(function (b) {
+          var bOwned = owns(b.id), inCart = cart.indexOf(b.id) >= 0;
+          var members = (b.members || []).map(function (m) { var mp = findPl(m); return mp ? mp.title : m; }).join(' · ');
+          return '<article class="pl-card pl-bundle" data-bundle="' + esc(b.id) + '" tabindex="0">'
+            + '<div class="pl-cover"><img src="' + esc(b.cover) + '" alt="' + esc(b.title) + ' cover" loading="lazy" />'
+            + '<span class="pl-genre">Bundle</span>'
+            + (bOwned ? '<span class="pl-price-tag owned">Owned</span>'
+              : '<span class="pl-price-tag">' + fmtPrice(+b.price || 0) + '</span><span class="pl-price-tag" style="opacity:.65">Save $3</span>')
+            + '</div>'
+            + '<div class="pl-body"><h3>' + esc(b.title) + '</h3>'
+            + '<p class="artist">' + esc(b.artist || '') + '</p>'
+            + '<div class="pl-meta"><span>' + (b.members || []).length + ' tapes · ' + esc(members) + '</span>'
+            + '<button type="button" class="btn-mini" data-badd="' + esc(b.id) + '"' + (bOwned ? ' disabled' : '') + '>' + (bOwned ? 'Owned' : (inCart ? 'In cart ✓' : '+ Add to cart')) + '</button></div>'
+            + '</div></article>';
+        }).join('') : '';
+        grid.innerHTML = bundleCards + (cards || '<p class="empty-note" style="grid-column:1/-1">No tapes match this filter.</p>') + customCards;
+      }
+
+      /* ---------------- songs index view ---------------- */
+      function renderSongs() {
+        var q = songQuery.trim().toLowerCase();
+        var html = '';
+        var totalShown = 0;
+        playlists.forEach(function (p) {
+          var rows = (p.tracks || []).map(function (t, i) {
+            return { n: i + 1, t: t };
+          }).filter(function (r) { return !q || r.t.toLowerCase().indexOf(q) !== -1; });
+          if (!rows.length) return;
+          totalShown += rows.length;
+          html += '<section class="song-group"><div class="song-group-head">'
+            + '<img src="' + esc(p.cover) + '" alt="" loading="lazy" />'
+            + '<div><h3>' + esc(p.title) + '</h3><div class="sub">' + esc(p.artist) + (p.album && p.album !== p.title ? ' · ' + esc(p.album) : '') + '</div></div>'
+            + '<span class="count">' + rows.length + ' / ' + p.count + '</span></div>'
+            + '<ol class="song-rows">' + rows.map(function (r) {
+              return '<li data-pl="' + esc(p.id) + '" data-i="' + (r.n - 1) + '" tabindex="0" role="button">'
+                + '<span class="num">' + String(r.n).padStart(2, '0') + '</span><span>' + esc(r.t) + '</span>'
+                + '<span class="play-ico">▶</span><span class="pl-tag">' + esc(p.genre) + '</span></li>';
+            }).join('') + '</ol></section>';
+        });
+        songCountEl.textContent = totalShown + ' of ' + totalTracks + ' tracks';
+        document.getElementById('song-index').innerHTML = html || '<p class="empty-note">No tracks match this search.</p>';
+      }
+
+      /* ---------------- view switching ---------------- */
+      document.querySelectorAll('.view-tab').forEach(function (tab) {
+        tab.addEventListener('click', function () {
+          document.querySelectorAll('.view-tab').forEach(function (t) {
+            t.classList.toggle('active', t === tab);
+            t.setAttribute('aria-selected', t === tab ? 'true' : 'false');
+          });
+          view = tab.dataset.view;
+          document.getElementById('view-playlists').hidden = view !== 'playlists';
+          document.getElementById('view-songs').hidden = view !== 'songs';
+        });
+      });
+
+      grid.addEventListener('click', function (e) {
+        var ba = e.target.closest('[data-badd]');
+        if (ba) { e.stopPropagation(); var bid = ba.dataset.badd; if (owns(bid) || cart.indexOf(bid) >= 0) return; cartAdd(bid); openCart(); toast(sellable(bid) ? sellable(bid).title + ' added to cart' : 'Added to cart'); return; }
+        var pf = e.target.closest('.pl-fav');
+        if (pf) { e.stopPropagation(); togglePlFav(pf.dataset.plfav, pf); return; }
+        var card = e.target.closest('.pl-card');
+        if (!card || !card.dataset.id) return;
+        openDetail(card.dataset.id);
+      });
+      grid.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          var card = e.target.closest('.pl-card');
+          if (card) { e.preventDefault(); openDetail(card.dataset.id); }
+        }
+      });
+      document.getElementById('new-pl-tab').addEventListener('click', openCreateModal);
+
+      /* song index rows: click / Enter plays the track in the left drawer */
+      var songIndex = document.getElementById('song-index');
+      function songRowPlay(e) {
+        var li = e.target.closest ? e.target.closest('li[data-pl]') : null;
+        if (li) playTrack(li.dataset.pl, parseInt(li.dataset.i, 10) || 0);
+      }
+      songIndex.addEventListener('click', songRowPlay);
+      songIndex.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); songRowPlay(e); }
+      });
+
+      document.querySelectorAll('.chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          document.querySelectorAll('.chip').forEach(function (c) { c.classList.remove('active'); });
+          chip.classList.add('active');
+          filter = chip.dataset.genre;
+          renderPlaylists();
+        });
+      });
+      document.getElementById('pl-search').addEventListener('input', function (e) {
+        plQuery = e.target.value; renderPlaylists();
+      });
+      document.getElementById('song-search').addEventListener('input', function (e) {
+        songQuery = e.target.value; renderSongs();
+      });
+
+      /* ---------------- card layout: list / medium / large ---------------- */
+      var LS_LAYOUT = 'shuimo.layout.v1';
+      var layout = 'medium';
+      try { layout = localStorage.getItem(LS_LAYOUT) || 'medium'; } catch (e) {}
+      if (['list', 'medium', 'large'].indexOf(layout) === -1) layout = 'medium';
+      function applyLayout() {
+        grid.classList.remove('layout-list', 'layout-medium', 'layout-large');
+        grid.classList.add('layout-' + layout);
+        document.querySelectorAll('.layout-btn').forEach(function (b) {
+          b.classList.toggle('on', b.dataset.layout === layout);
+        });
+      }
+      function reflowAnimate() {
+        grid.classList.remove('reflow');
+        void grid.offsetWidth;
+        grid.classList.add('reflow');
+        var cards = grid.querySelectorAll('.pl-card');
+        for (var i = 0; i < cards.length; i++) cards[i].style.animationDelay = (i % 12) * 24 + 'ms';
+        setTimeout(function () {
+          grid.classList.remove('reflow');
+          for (var j = 0; j < cards.length; j++) cards[j].style.animationDelay = '';
+        }, 1000);
+      }
+      document.querySelectorAll('.layout-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (b.dataset.layout === layout) return;
+          layout = b.dataset.layout;
+          try { localStorage.setItem(LS_LAYOUT, layout); } catch (e) {}
+          applyLayout();
+          reflowAnimate();
+        });
+      });
+      applyLayout();
+
+      /* ---------------- user: local pass + settings ---------------- */
+      var LS_USER = 'shuimo.user.v1';
+      var user = null;
+      try { user = JSON.parse(localStorage.getItem(LS_USER) || 'null'); } catch (e) {}
+
+      var zone = document.getElementById('user-zone');
+      var signinBtn = document.getElementById('signin-btn');
+
+      function paintUser() {
+        zone.innerHTML = '';
+        if (!user || !user.name) {
+          var b = document.createElement('button');
+          b.type = 'button'; b.className = 'btn-mini'; b.id = 'signin-btn'; b.textContent = 'Sign in';
+          b.addEventListener('click', function () { openModal('signin-modal'); mountGoogle(); });
+          zone.appendChild(b);
+          return;
+        }
+        var chip = document.createElement('button');
+        chip.type = 'button'; chip.className = 'user-chip'; chip.id = 'settings-open';
+        chip.title = 'Studio settings';
+        chip.innerHTML = '<span class="avatar">' + (user.avatar
+          ? '<img src="' + esc(user.avatar) + '" alt="" referrerpolicy="no-referrer" />'
+          : esc(user.name.trim().charAt(0) || '?')) + '</span>'
+          + '<span>' + esc(user.name) + '</span><span class="gear">⚙</span>';
+        chip.addEventListener('click', function () { openSettings(); });
+        zone.appendChild(chip);
+      }
+
+      function openModal(id) { document.getElementById(id).hidden = false; }
+      function closeModal(el) { el.closest('.modal-backdrop').hidden = true; }
+      document.querySelectorAll('[data-close]').forEach(function (b) {
+        b.addEventListener('click', function () { closeModal(b); });
+      });
+      document.querySelectorAll('.modal-backdrop').forEach(function (m) {
+        m.addEventListener('click', function (e) { if (e.target === m) m.hidden = true; });
+      });
+
+      function completeSignIn(u) {
+        user = u;
+        try { localStorage.setItem(LS_USER, JSON.stringify(user)); } catch (e) {}
+        document.getElementById('signin-modal').hidden = true;
+        ['signin-email','signin-pass'].forEach(function (id) {
+          var el = document.getElementById(id); if (el) el.value = '';
+        });
+        authNote('');
+        paintUser();
+        renderPlaylists(); /* entitlements/customs are per-account — repaint badges */
+      }
+
+      /* ---- local accounts: register / sign in with email + password ----
+         Accounts live in shuimo.accounts.v1 { email: {name, hash, created} };
+         passwords are SHA-256('shuimo:'+pw), same recipe as settings.html.
+         Sign in and Create account share one card (zhongwen.life IA). ---- */
+      var LS_ACCOUNTS = 'shuimo.accounts.v1';
+      function loadAccounts() { try { return JSON.parse(localStorage.getItem(LS_ACCOUNTS)) || {}; } catch (e) { return {}; } }
+      function saveAccounts(a) { try { localStorage.setItem(LS_ACCOUNTS, JSON.stringify(a)); } catch (e) {} }
+      function hashPass(s) {
+        if (window.crypto && crypto.subtle) {
+          return crypto.subtle.digest('SHA-256', new TextEncoder().encode('shuimo:' + s))
+            .then(function (buf) {
+              return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+            });
+        }
+        var h = 5381;
+        for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) >>> 0;
+        return Promise.resolve('fnv' + h.toString(16));
+      }
+      function authNote(msg, bad) {
+        var n = document.getElementById('auth-note');
+        n.hidden = !msg; n.textContent = msg || '';
+        n.style.color = bad ? '#b3402e' : '';
+      }
+      function authFields() {
+        return {
+          em: document.getElementById('signin-email').value.trim().toLowerCase(),
+          pw: document.getElementById('signin-pass').value
+        };
+      }
+      function nameFromEmail(em) {
+        var n = (em.split('@')[0] || '').replace(/[<>]/g, '').slice(0, 24);
+        return n || 'Collector';
+      }
+      window.__inkSigninOpen = function () {
+        if (user && user.name) openSettings();
+        else { openModal('signin-modal'); mountGoogle(); }
+      };
+      window.__inkSettingsOpen = function () {
+        if (user && user.name) openSettings();
+        else { openModal('signin-modal'); mountGoogle(); }
+      };
+      ['signin-email','signin-pass'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) el.addEventListener('keydown', function (ev) {
+          if (ev.key === 'Enter') { ev.preventDefault(); document.getElementById('signin-go').click(); }
+        });
+      });
+      document.getElementById('signin-go').addEventListener('click', async function () {
+        authNote('');
+        var f = authFields();
+        if (!f.em || !f.pw) { authNote('Email and password are required', true); return; }
+        var acc = loadAccounts()[f.em];
+        if (!acc) { authNote('No account for this email — use Create account', true); return; }
+        var h2 = await hashPass(f.pw.slice(0, 128));
+        if (h2 !== acc.hash) { authNote('Wrong password', true); return; }
+        completeSignIn({ name: acc.name, email: f.em, provider: 'local', pass: acc.hash });
+      });
+      document.getElementById('signup-go').addEventListener('click', async function () {
+        authNote('');
+        var f = authFields();
+        if (!f.em || f.em.indexOf('@') < 1) { authNote('A valid email is required', true); return; }
+        if (f.pw.length < 6) { authNote('Password needs at least 6 characters', true); return; }
+        var accs0 = loadAccounts();
+        if (accs0[f.em]) { authNote('This email already has an account — sign in instead', true); return; }
+        var nm = nameFromEmail(f.em);
+        var h = await hashPass(f.pw.slice(0, 128));
+        accs0[f.em] = { name: nm, hash: h, created: Date.now() };
+        saveAccounts(accs0);
+        completeSignIn({ name: nm, email: f.em, provider: 'local', pass: h });
+      });
+
+      /* ---------------- Google sign-in (GIS, optional client ID) ---------------- */
+      var gsiState = 'idle'; // idle | loading | ready | no-id | error
+      function onGoogleCredential(resp) {
+        try {
+          var seg = (resp.credential || '').split('.')[1] || '';
+          var p = JSON.parse(decodeURIComponent(escape(atob(seg.replace(/-/g, '+').replace(/_/g, '/')))));
+          completeSignIn({
+            name: String(p.name || p.email || 'Google User').slice(0, 24),
+            email: String(p.email || '').slice(0, 120),
+            avatar: String(p.picture || ''),
+            provider: 'google'
+          });
+        } catch (e) {
+          var n = document.getElementById('google-note');
+          n.hidden = false; n.textContent = 'Could not read the Google profile — please try again.';
+        }
+      }
+      function mountGoogle() {
+        if (gsiState !== 'idle') return;
+        var cid = (window.SHUIMO_CONFIG && window.SHUIMO_CONFIG.googleClientId) || '';
+        var note = document.getElementById('google-note');
+        var btn = document.getElementById('google-signin-btn');
+        btn.addEventListener('click', function () {
+          if (gsiState === 'no-id') {
+            if (note) {
+              note.hidden = false;
+              note.textContent = "Google sign-in isn't available yet. Please use your email and password.";
+            }
+            return;
+          }
+          if (gsiState === 'error' && note) { note.hidden = false; return; }
+          if (gsiState === 'ready' && window.google && google.accounts && google.accounts.id) {
+            try { google.accounts.id.prompt(); } catch (e) {
+              if (note) { note.hidden = false; note.textContent = 'Google sign-in failed to load.'; }
+            }
+          }
+        });
+        function showGoogleAffordances() {
+          if (btn) btn.hidden = false;
+          var or = document.querySelector('.signin-or');
+          if (or) or.hidden = false;
+        }
+        if (!cid) {
+          /* Button and "- or -" stay visible. Click shows a visitor-friendly
+             note only — never a developer setup hint or config key. */
+          gsiState = 'no-id';
+          showGoogleAffordances();
+          if (note) { note.hidden = true; note.textContent = ''; }
+          var slot = document.getElementById('google-btn-slot');
+          if (slot) slot.hidden = true;
+          return;
+        }
+        showGoogleAffordances();
+        gsiState = 'loading';
+        var s = document.createElement('script');
+        s.src = 'https://accounts.google.com/gsi/client';
+        s.async = true; s.defer = true;
+        s.onload = function () {
+          try {
+            google.accounts.id.initialize({ client_id: cid, callback: onGoogleCredential });
+            gsiState = 'ready';
+            if (typeof showGoogleAffordances === 'function') showGoogleAffordances();
+            var slot = document.getElementById('google-btn-slot');
+            if (slot) slot.hidden = true;
+          } catch (e) {
+            gsiState = 'error';
+            note.hidden = false; note.textContent = 'Google sign-in failed to load.';
+          }
+        };
+        s.onerror = function () {
+          gsiState = 'error';
+          note.hidden = false; note.textContent = 'Could not reach Google sign-in — check your connection.';
+        };
+        document.head.appendChild(s);
+      }
+
+      function openSettings() {
+        document.getElementById('settings-user-line').textContent =
+          'Signed in as ' + (user && user.name ? user.name : 'guest') + (user && user.email ? ' · ' + user.email : '');
+        document.getElementById('set-name').value = user ? user.name || '' : '';
+        document.getElementById('set-email').value = user ? user.email || '' : '';
+        document.getElementById('set-pw-desc').textContent = (user && user.pass) ? 'Set · hashed on this device' : 'Not set';
+        document.getElementById('set-pass').value = '';
+        try {
+          document.getElementById('set-resume').checked = localStorage.getItem('shuimo.resume.v1') !== '0';
+        } catch (e) { document.getElementById('set-resume').checked = true; }
+        document.getElementById('set-right').checked = !!panels.right;
+        openModal('settings-modal');
+      }
+      document.getElementById('set-save').addEventListener('click', async function () {
+        var name = document.getElementById('set-name').value.trim();
+        var email = document.getElementById('set-email').value.trim();
+        var pass = document.getElementById('set-pass').value;
+        if (!name) { toast('Display name is required'); return; }
+        user = user || {};
+        user.name = name.slice(0, 24);
+        user.email = email.slice(0, 120);
+        if (pass) {
+          if (pass.length < 6) { toast('Password needs at least 6 characters'); return; }
+          user.pass = await hashPass(pass.slice(0, 128));
+          if (email) {
+            var k = email.toLowerCase(), accs = loadAccounts();
+            accs[k] = { name: user.name, hash: user.pass, created: (accs[k] && accs[k].created) || Date.now() };
+            saveAccounts(accs);
+          }
+        }
+        try { localStorage.setItem(LS_USER, JSON.stringify(user)); } catch (e) {}
+        try { localStorage.setItem('shuimo.resume.v1', document.getElementById('set-resume').checked ? '1' : '0'); } catch (e) {}
+        paintUser();
+        setPanel(document.getElementById('set-right').checked);
+        document.getElementById('settings-modal').hidden = true;
+      });
+      document.getElementById('set-clear').addEventListener('click', function () {
+        try {
+          localStorage.removeItem(LS_USER);
+          localStorage.removeItem('inkbot.busic.library.v2');
+          localStorage.removeItem('shuimo.bgm.off');
+          localStorage.removeItem(LS_PANELS);
+        } catch (e) {}
+        user = null; panels = { right: false };
+        paintUser(); applyPanels();
+        document.getElementById('settings-modal').hidden = true;
+        location.reload();
+      });
+      document.getElementById('set-signout').addEventListener('click', function () {
+        try { localStorage.removeItem(LS_USER); } catch (e) {}
+        user = null;
+        paintUser();
+        renderPlaylists();
+        document.getElementById('settings-modal').hidden = true;
+      });
+
+      /* ---------------- store UI wiring ---------------- */
+      document.getElementById('cart-btn').addEventListener('click', openCart);
+      document.getElementById('cart-checkout').addEventListener('click', openCheckout);
+      document.getElementById('cart-list').addEventListener('click', function (e) {
+        var cp = e.target.closest('[data-copy]');
+        if (cp) {
+          var code = cp.dataset.copy;
+          var done = function () { toast('Code copied — ' + code); };
+          if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+          else done();
+          return;
+        }
+        var x = e.target.closest('[data-cx]');
+        if (x) cartRemove(parseInt(x.dataset.cx, 10));
+      });
+      document.getElementById('redeem-go').addEventListener('click', function () {
+        var inp = document.getElementById('redeem-input');
+        redeemCode(inp.value).then(function (ok) { if (ok) { inp.value = ''; document.getElementById('cart-modal').hidden = true; } });
+      });
+      document.getElementById('code-list').addEventListener('click', function (e) {
+        var cp = e.target.closest('[data-copy]');
+        if (!cp) return;
+        var code = cp.dataset.copy;
+        var done = function () { toast('Code copied — ' + code); };
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done, done);
+        else done();
+      });
+      document.getElementById('redeem-input').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter') document.getElementById('redeem-go').click();
+      });
+      /* ?r=SZ1-... redeem link — unlocks on load, then strips the param */
+      (function () {
+        var r = new URLSearchParams(location.search).get('r');
+        if (r) redeemCode(r, true).then(function (ok) {
+          if (!ok) return;
+          try {
+            var q2 = new URLSearchParams(location.search); q2.delete('r');
+            var rest = q2.toString();
+            history.replaceState(null, '', location.pathname + (rest ? '?' + rest : ''));
+          } catch (e) {}
+          toast('Purchase code redeemed');
+        });
+      })();
+      /* simulated PayPal: real checkout swaps this handler for the PayPal JS SDK
+         / server-side order flow — completePurchase() is the fulfillment hook */
+      document.getElementById('paypal-pay').addEventListener('click', function () {
+        var pay = this, note = document.getElementById('paypal-note');
+        pay.disabled = true; pay.textContent = 'Processing…';
+        note.hidden = true;
+        setTimeout(function () {
+          var email = document.getElementById('paypal-email').value.trim();
+          if (!email || email.indexOf('@') === -1) {
+            note.hidden = false; note.textContent = 'Enter a valid PayPal email to continue.';
+            pay.disabled = false; pay.innerHTML = '<span class="paypal-mark">PayPal</span> Demo pay';
+            return;
+          }
+          completePurchase();
+        }, 900);
+      });
+      document.getElementById('create-go').addEventListener('click', function () {
+        var name = document.getElementById('create-name').value.trim();
+        if (!name) { document.getElementById('create-name').focus(); return; }
+        var cp = { id: 'c' + Date.now().toString(36), name: name.slice(0, 40), tracks: [], ts: Date.now() };
+        var a = customsRead(); a.push(cp); customsWrite(a);
+        document.getElementById('create-modal').hidden = true;
+        renderPlaylists();
+        openDetail('custom-' + cp.id);
+        openPicker(cp.id);
+      });
+      document.getElementById('picker-search').addEventListener('input', function (e) { renderPicker(e.target.value); });
+      document.getElementById('picker-list').addEventListener('click', function (e) {
+        var li = e.target.closest('li[data-pp]'); if (!li) return;
+        var cp = findCustom(pickerCpId); if (!cp) return;
+        var pid = li.dataset.pp, i = parseInt(li.dataset.pi, 10);
+        var k = pid + ':' + i, idx = -1;
+        cp.tracks.forEach(function (r, j) { if (r.pid === pid && r.i === i) idx = j; });
+        if (idx >= 0) cp.tracks.splice(idx, 1); else cp.tracks.push({ pid: pid, i: i });
+        var arr = customsRead(); arr.forEach(function (x) { if (x.id === cp.id) x.tracks = cp.tracks; }); customsWrite(arr);
+        var btn = li.querySelector('.add');
+        if (btn) { var on = idx < 0; btn.classList.toggle('on', on); btn.textContent = on ? '✓' : '+'; btn.dataset.pick = pid + ':' + i; }
+        syncCustomTape(cp);
+        if (detailId === 'custom-' + cp.id) renderCustomDetail();
+      });
+      document.getElementById('picker-done').addEventListener('click', function () {
+        document.getElementById('picker-modal').hidden = true;
+        renderPlaylists();
+      });
+
+      /* ---------------- theme sync (linked to site Ink / Paper) ---------------- */
+      function siteTheme() {
+        try {
+          var t = localStorage.getItem('shuimo.theme.v1');
+          if (t === 'light' || t === 'dark') return t;
+        } catch (e) {}
+        return 'dark';
+      }
+      function applySiteTheme(t) {
+        if (t !== 'light' && t !== 'dark') return;
+        document.documentElement.dataset.theme = t;
+        try { localStorage.setItem('shuimo.theme.v1', t); } catch (e) {}
+      }
+      function syncTheme() {
+        var t = siteTheme();
+        applySiteTheme(t);
+        try { var dt = liveDeckFrame(); if (dt && dt.contentWindow) dt.contentWindow.postMessage({ inkTheme: t }, location.origin); } catch (e) {}
+      }
+      window.addEventListener('storage', function (e) {
+        if (e && e.key === 'shuimo.theme.v1') syncTheme();
+      });
+      /* the embedded bot boots with its night lamp dark; hand it the shared
+         lamp preference as soon as it loads (default: on) */
+      function sendLamp() {
+        var on = true;
+        try { on = localStorage.getItem('shuimo.lamp.v1') !== '0'; } catch (e) {}
+        try { var dl = liveDeckFrame(); if (dl && dl.contentWindow) dl.contentWindow.postMessage({ inkLamp: on }, location.origin); } catch (e) {}
+      }
+      window.addEventListener('message', function (e) {
+        if (e.origin !== location.origin) return;
+        var d = e.data || {};
+        if (typeof d.inkLampState === 'boolean') {
+          try { localStorage.setItem('shuimo.lamp.v1', d.inkLampState ? '1' : '0'); } catch (_) {}
+        }
+        var th = d.inkThemeState || d.inkTheme;
+        if (th === 'light' || th === 'dark') {
+          applySiteTheme(th);
+          /* do not bounce inkTheme back at the live deck — it already has this state */
+        }
+      });
+      if (chatFrame) chatFrame.addEventListener('load', function () { fitPanelWidth(); syncTheme(); sendLamp(); });
+      setTimeout(sendLamp, 1800);
+      setTimeout(syncTheme, 1500);
+
+      /* ---------------- homepage -> playlist transition ----------------
+         Arriving from the studio hero (?from=home): the device has already
+         flown to the dock. Open the drawer immediately (no second slide)
+         and hold the catalog rise until the host fades this page in. */
+      var q = new URLSearchParams(location.search);
+      var fromHome = q.get('from') === 'home';
+      var keptChild = false;
+      try { keptChild = window !== window.top && /(?:^|[?&])kept=1(?:&|$)/.test(location.search); } catch (e) {}
+      if (fromHome) {
+        try { localStorage.setItem('shuimo.lamp.v1', '0'); } catch (e) {}
+        document.body.classList.add('entering');
+        shell.classList.add('no-motion');
+        setPanel(true);
+        void shell.offsetWidth;
+        requestAnimationFrame(function () { shell.classList.remove('no-motion'); });
+        function startEnter() {
+          if (!document.body.classList.contains('entering') || document.body.classList.contains('enter-go')) return;
+          document.body.classList.add('enter-go');
+          setTimeout(function () {
+            document.body.classList.remove('entering', 'enter-go');
+            try {
+              q.delete('from');
+              var rest = q.toString();
+              history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+            } catch (e) {}
+          }, 1100);
+        }
+        window.addEventListener('message', function (e) {
+          if (e.origin !== location.origin) return;
+          if (e.data && e.data.shuimoReveal) startEnter();
+        });
+        if (!keptChild) {
+          if (document.readyState === 'complete') startEnter();
+          else window.addEventListener('load', startEnter);
+        }
+        setTimeout(startEnter, 2500); /* failsafe if the reveal ping is missed */
+      }
+
+      paintUser();
+      paintCart();
+      renderPlaylists();
+      renderSongs();
+      syncLikedTape(); /* materialize existing favorites as a deck tape on load */
+      if (detailId) { renderDetail(); applyDetailView(); }
+    })();
+  </script>
+</body>
+</html>

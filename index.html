@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Cache-Control" content="no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Shuimo Studio · Quiet Ink-Wash Software for Restless Screens</title>
+  <meta name="description" content="Shuimo Studio crafts quiet, ink-wash desktop companions and mindful tools for macOS. Creators of Ink Bot — a tiny lo-fi cassette radio, blinking LED companion, and 12 pocket games for Apple Silicon and Intel Macs." />
+  <meta property="og:title" content="Shuimo Studio · Quiet Ink-Wash Software" />
+  <meta property="og:description" content="A tiny ink-wash radio on the edge of your screen. LED face, lo-fi cassettes, 64 hexagrams, and 12 pocket games for Apple Silicon and Intel Macs." />
+  <meta property="og:url" content="https://www.shuimo.studio/" />
+  <meta property="og:image" content="https://www.shuimo.studio/assets/og-image.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:site" content="@ShuimoStudio" />
+  <link rel="canonical" href="https://www.shuimo.studio/" />
+  <link rel="icon" type="image/png" href="assets/favicon.png" />
+  <link rel="stylesheet" href="styles.css?v=14" />
+  <link rel="preload" as="audio" href="/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3" type="audio/mpeg" />
+  <link rel="prefetch" href="playlist.html" />
+  <link rel="prefetch" href="app/index.html?v=22" />
+  <!-- Speculation Rules: prerender the playlist page so the Ink Bot deck is
+       already booted when the visitor clicks over — music resumes near-instantly.
+       Unsupported browsers ignore this and keep the normal load path. -->
+  <script type="speculationrules">
+  {"prerender":[{"source":"list","urls":["playlist.html","playlist.html?from=home"],"eagerness":"immediate"}],
+   "prefetch":[{"source":"list","urls":["app/index.html?v=22","app/busic.html?v=15"],"eagerness":"immediate"}]}
+  </script>
+  <!-- Coming soon dialog: visual language copied from playlist.html #signin-modal
+       (user login window). Scoped class names so homepage checkout/sitemap
+       modals are untouched. z-index is higher than the homepage header (40)
+       and checkout modal (120) so the card is visible here; colors, blur,
+       radius, type, and button shape match the login window. -->
+  <style>
+    .cs-login-backdrop {
+      position: fixed; inset: 0; z-index: 200;
+      background: rgba(0,0,0,.55); backdrop-filter: blur(3px);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+      font-family: "Courier New", Courier, ui-monospace, Menlo, Consolas, monospace;
+      color: #f2f2f2;
+      --cs-bg: #0a0a0a;
+      --cs-bg-elevated: #141414;
+      --cs-card: rgba(255,255,255,0.028);
+      --cs-ink: #f2f2f2;
+      --cs-muted: #6b6b6b;
+      --cs-line-strong: rgba(255,255,255,0.18);
+    }
+    html[data-theme="light"] .cs-login-backdrop {
+      color: #17171a;
+      --cs-bg: #f4f3ef;
+      --cs-bg-elevated: #ecebe6;
+      --cs-card: rgba(0,0,0,0.025);
+      --cs-ink: #17171a;
+      --cs-muted: #9a9a9e;
+      --cs-line-strong: rgba(0,0,0,0.18);
+    }
+    .cs-login-backdrop[hidden] { display: none !important; }
+    .cs-login-card {
+      position: relative;
+      width: 100%; max-width: 400px;
+      background: var(--cs-bg-elevated); border: 1px solid var(--cs-line-strong);
+      border-radius: 16px; padding: 26px 26px 24px;
+      max-height: min(86vh, 720px); overflow: auto;
+      color: var(--cs-ink);
+    }
+    .cs-login-head {
+      position: relative;
+      margin-bottom: 14px;
+    }
+    .cs-login-head h3 {
+      font-size: 16px; letter-spacing: .08em; margin: 0;
+      text-align: center;
+      padding: 0 36px;
+    }
+    .cs-login-close {
+      position: absolute; top: 0; right: 0;
+      color: var(--cs-muted); font-size: 18px; line-height: 1; padding: 2px 6px;
+      background: none; border: 0; cursor: pointer; font-family: inherit;
+    }
+    .cs-login-close:hover { color: var(--cs-ink); }
+    .cs-login-done {
+      display: block; width: 100%; margin-top: 18px;
+      padding: 12px 18px; font-size: 12px; letter-spacing: .16em;
+      text-transform: none; border-radius: 8px;
+      background: var(--cs-ink); color: var(--cs-bg); border: 1px solid var(--cs-ink);
+      cursor: pointer; font-family: inherit;
+    }
+    .cs-login-done:hover { opacity: .88; }
+  </style>
+</head>
+<body class="stage-dark">
+
+  <!-- ============================================================
+       PITCH-BLACK OPENING CURTAIN (Click anywhere to turn on lamp)
+       ============================================================ -->
+  <div id="dark-curtain" role="button" tabindex="0" aria-label="Click anywhere to begin">
+    <div class="breath-fx" id="breath-fx" aria-hidden="true"></div>
+    <span class="breath-dot" aria-hidden="true"></span>
+  </div>
+
+  <!-- Ambient dust motes drifting through the page after entry -->
+  <canvas id="dust-canvas" aria-hidden="true"></canvas>
+
+  <!-- The first press starts this lightweight audio element immediately.
+       Once the Ink Bot deck is actually sounding, it takes over at the same
+       position and this element pauses to avoid double playback. -->
+  <audio id="bgm" src="/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3" preload="auto" playsinline></audio>
+  <script>
+    (function () {
+      var a = document.getElementById('bgm');
+      if (!a) return;
+      try {
+        var nav = performance.getEntriesByType('navigation')[0];
+        if (nav && nav.type === 'reload') {
+          localStorage.removeItem('shuimo.np.v1');
+          localStorage.removeItem('shuimo.bgm.off');
+        }
+      } catch (e) {}
+      a.muted = false;
+      a.volume = 0.7;
+      a.preload = 'auto';
+      var handedOff = false;
+      var handoffReason = '';
+      var introStarted = false;
+      var gestures = ['pointerdown', 'keydown', 'touchstart'];
+      a.addEventListener('play', function () { introStarted = true; });
+      function playIntro() {
+        if (handedOff) return;
+        try { if (localStorage.getItem('shuimo.resume.v1') === '0') return; } catch (e) {}
+        try { var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (e) {}
+      }
+      function releaseGestures() {
+        gestures.forEach(function (ev) { document.removeEventListener(ev, playIntro, true); });
+      }
+      window.__shuimoIntro = {
+        play: playIntro,
+        active: function () { return !handedOff && !a.paused && !a.ended; },
+        position: function () { try { return a.currentTime || 0; } catch (e) { return 0; } },
+        handoff: function (reason) {
+          if (handedOff && handoffReason === 'playing') return;
+          if (reason === 'starting' && !introStarted && a.paused) return;
+          handedOff = true;
+          handoffReason = reason || 'playing';
+          a.dataset.handedOff = handoffReason;
+          try { a.pause(); } catch (e) {}
+          if (handoffReason === 'playing') releaseGestures();
+        },
+        resume: function () {
+          if (handoffReason !== 'starting') return;
+          handedOff = false;
+          handoffReason = '';
+          delete a.dataset.handedOff;
+          playIntro();
+        }
+      };
+      window.addEventListener('message', function (ev) {
+        if (ev.origin !== location.origin) return;
+        if (!ev.data) return;
+        if (ev.data.shuimoDeckStarting) window.__shuimoIntro.handoff('starting');
+        if (ev.data.shuimoDeckPlaying) window.__shuimoIntro.handoff('playing');
+        if (ev.data.shuimoDeckBlocked) window.__shuimoIntro.resume();
+      });
+      gestures.forEach(function (ev) {
+        document.addEventListener(ev, playIntro, { capture: true });
+      });
+      playIntro();
+    })();
+  </script>
+
+  <!-- ============================================================
+       OVERHEAD GRAZING DESK LAMP (Line-light physics from Ink Bot)
+       ============================================================ -->
+  <div class="studio-lamp" id="studio-lamp" aria-hidden="true">
+    <div class="studio-lamp-cone" id="studio-lamp-cone"></div>
+    <div class="studio-lamp-tube" id="studio-lamp-tube"></div>
+  </div>
+
+  <!-- LED strip: ignites across the top of the viewport on entry -->
+  <div class="led-strip" id="led-strip" aria-hidden="true"></div>
+
+  <!-- ============================================================
+       FLOATING STUDIO HEADER
+       ============================================================ -->
+  <header class="site-header wake-step-4" id="site-header">
+    <div class="header-inner">
+      <a href="#top" class="brand" aria-label="Shuimo Studio Home">
+        <img src="assets/logo-circle.png" alt="Shuimo Studio Miles Emblem" class="brand-logo" width="36" height="36" />
+        <span class="brand-text">
+          <strong>Shuimo Studio</strong>
+        </span>
+      </a>
+
+      <button type="button" class="nav-toggle" id="nav-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="site-nav">
+        <span></span><span></span><span></span>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="#ink-bot">Ink Bot</a>
+        <a href="#oracle">Yijing</a>
+        <a href="#craft">Craft</a>
+        <a href="#download">Download</a>
+        <a href="playlist.html" class="nav-playlist">Playlist</a>
+        <a href="help.html">Help</a>
+        <span class="nav-social" aria-label="Social links">
+          <a href="https://github.com/ShuimoStudio" target="_blank" rel="noopener" class="nav-icon" aria-label="Shuimo Studio on GitHub">
+            <svg viewBox="0 0 16 16" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+          </a>
+          <a href="https://huggingface.co/iGroker" target="_blank" rel="noopener" class="nav-icon" aria-label="Shuimo Studio on Hugging Face">
+            <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true"><path fill="currentColor" d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-4.6 7.2a2 2 0 1 1 0 4 2 2 0 0 1 0-4zm9.2 0a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM12 17.6c-2.7 0-5.1-1.5-6.2-3.7l1.6-1c.9 1.6 2.6 2.6 4.6 2.6s3.7-1 4.6-2.6l1.6 1c-1.1 2.2-3.5 3.7-6.2 3.7z"/></svg>
+          </a>
+          <a href="https://x.com/ShuimoStudio" target="_blank" rel="noopener" class="nav-icon" aria-label="Shuimo Studio on X">
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18.9 1.15h3.68l-8.04 9.19L24 22.85h-7.41l-5.8-7.58-6.64 7.58H.47l8.6-9.83L0 1.15h7.59l5.24 6.93 6.07-6.93zm-1.29 19.5h2.04L6.49 3.24H4.3l13.31 17.41z"/></svg>
+          </a>
+          <a href="https://www.youtube.com/@ShuimoStudio" target="_blank" rel="noopener" class="nav-icon" aria-label="Shuimo Studio on YouTube">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.5 12 3.5 12 3.5s-7.5 0-9.4.6A3 3 0 0 0 .5 6.2 31 31 0 0 0 0 12a31 31 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.6 9.4.6 9.4.6s7.5 0 9.4-.6a3 3 0 0 0 2.1-2.1A31 31 0 0 0 24 12a31 31 0 0 0-.5-5.8zM9.6 15.6V8.4l6.2 3.6-6.2 3.6z"/></svg>
+          </a>
+        </span>
+      </nav>
+
+      <div class="header-controls">
+        <button type="button" class="hw-toggle" id="theme-toggle" title="Switch Dark Ink / Rice Paper" aria-label="Switch Dark Ink or Rice Paper theme" aria-pressed="false">
+          <span class="hw-dot theme-dot"></span>
+          <span class="hw-label" id="theme-label">Ink</span>
+        </button>
+
+        <button type="button" class="hw-toggle" id="lamp-toggle" title="Desk Lamp On / Off" aria-label="Toggle overhead desk lamp" aria-pressed="true">
+          <span class="hw-dot lamp-dot" id="header-lamp-dot"></span>
+          <span class="hw-label">Lamp</span>
+        </button>
+
+        <a href="#download" class="btn btn-sm btn-primary">Explore Lite</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================================================
+       MAIN CONTENT
+       ============================================================ -->
+  <main id="top" class="site-main">
+
+    <!-- HERO SECTION -->
+    <section class="hero" id="ink-bot">
+      <div class="container hero-grid">
+
+        <!-- Left: Studio & Product Narrative -->
+        <div class="hero-copy">
+          <div class="eyebrow wake-step-1">
+            <span class="seal-pill">IB</span>
+            <span>SHUIMO STUDIO · INK BOT LITE · v1.3.1</span>
+          </div>
+
+          <h1 class="hero-title wake-step-2">
+            A tiny ink-wash radio on the edge of your screen.
+          </h1>
+
+          <p class="hero-lead wake-step-3">
+            Meet <strong>Ink Bot Lite</strong> — an <strong>8.7&nbsp;MB</strong> desktop companion that blinks gently while you work, spins 40 built-in lo-fi jazz tapes plus your own cassettes, carries 12 monochrome pocket games, and greets you with a calm hexagram.
+          </p>
+
+          <div class="hero-actions wake-step-3">
+            <a href="#download" class="btn btn-primary btn-lg" id="hero-download-btn">
+              <span>Explore Ink Bot Lite</span>
+              <small id="detected-os-pill">macOS · Apple Silicon + Intel</small>
+            </a>
+            <a href="playlist.html" class="btn btn-ghost btn-lg">
+              Browse Playlists <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+
+          <ul class="hero-specs wake-step-4" aria-label="Key specifications">
+            <li><strong>~8.7 MB</strong><span>macOS app · 40 built-in tracks</span></li>
+            <li><strong>macOS</strong><span>Apple Silicon + Intel installers</span></li>
+            <li><strong>No API Keys</strong><span>Google sign-in · Duck.ai fallback</span></li>
+            <li><strong>MIT Player</strong><span>Open-source audio deck</span></li>
+          </ul>
+        </div>
+
+        <!-- Right: Interactive Ink Bot Hardware Showcase -->
+        <div class="hero-stage wake-step-1">
+          <div class="device-showcase" id="device-showcase">
+            <!-- The real Ink Bot Lite web build, running live -->
+            <div class="live-device" id="hardware-frame">
+              <iframe
+                id="ink-live"
+                title="Ink Bot Lite — live interactive demo"
+                allow="autoplay"
+              ></iframe>
+              <script>
+                (function () {
+                  var f = document.currentScript.previousElementSibling;
+                  var kept = false;
+                  try { kept = window !== window.top && /(?:^|[?&])kept=1(?:&|$)/.test(location.search); } catch (e) {}
+                  if (kept) { f.setAttribute('data-shuimo-slot', '1'); return; }
+                  f.src = 'app/index.html?v=22&host=home';
+                })();
+              </script>
+              <div class="hardware-toast" id="hardware-toast" aria-live="polite" hidden></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ============================================================
+         DAILY ORACLE & SINGLE-STROKE INK INTERLUDE
+         ============================================================ -->
+    <section class="oracle-section" id="oracle">
+      <div class="container">
+        <div class="oracle-card">
+          <div class="oracle-left">
+            <span class="section-kicker">64 KING WEN HEXAGRAMS · 8 SINGLE-LINE SKETCHES</span>
+            <h2>Every launch begins with a single breath of ink.</h2>
+            <p>
+              Before emails, notifications, or tabs ask anything of you, Ink Bot draws one minimalist landscape and one quiet reading from the 64 hexagrams. No urgency — just a gentle line to set the tone of your hour.
+            </p>
+          </div>
+
+          <div class="oracle-paper" aria-live="polite">
+            <svg id="oracle-scene-svg" class="oracle-scene" viewBox="0 0 160 92" aria-hidden="true"></svg>
+            <div class="oracle-reading">
+              <h3 id="oracle-title">Tai · Peace</h3>
+              <p id="oracle-desc">Heaven and earth meet. Small goes, great comes.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         THREE QUIET ROOMS · CRAFT & FEATURES
+         ============================================================ -->
+    <section class="craft-section" id="craft">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">CRAFTED IN BLACK, WHITE &amp; WARM GREY</span>
+          <h2>Three independent rooms. Zero interruption.</h2>
+          <p>
+            Start a new chat without stopping your cassette. Play a round of Mine Sweep without clearing your conversation. Close the deck and the music keeps spinning.
+          </p>
+        </div>
+
+        <div class="feature-showcase-grid">
+          <!-- Feature 1: Busic Cassette Deck -->
+          <article class="feature-card feature-wide">
+            <div class="feature-body">
+              <span class="feature-num">01 · BUSIC CASSETTE DECK</span>
+              <h3>A lo-fi tape machine with 81 oracle labels.</h3>
+              <p>
+                Two built-in free tapes — <strong>Trio One &amp; Trio Two, 20 jazz tracks each by Charlie Chow</strong> — are imported on first launch. Side A spins healing soundscapes crafted for quiet focus; Side B plays your local folders, M3U / PLS / XSPF playlists, Spotify, NetEase Cloud, or direct audio streams.
+              </p>
+              <ul class="feature-list">
+                <li><strong>18 CRT Visuals · 81 Cassette Labels · 4 Play Modes</strong> — Rainy Window, Night Train, Aquarium, Sleepy Cat, Campfire, Synthwave &amp; more; every track change draws a fresh Eastern oracle slip</li>
+                <li><strong>3 Hardware Filter Buttons</strong> — Underwater, Telephone, and Phone EQs, plus one-click vinyl crackle, rain ambience, live mic recording &amp; media-key controls</li>
+                <li><strong>Full Library Control</strong> — Create and remove playlists, import local files/folders or web audio links, export songs or whole playlists</li>
+                <li><strong>Hidden Easter Eggs</strong> — Switch to <em>Aquarium</em> and the underwater low-pass filter clicks on automatically; leave and it restores your settings</li>
+              </ul>
+            </div>
+            <div class="feature-visual">
+              <img src="assets/screens/04-dark-player-lamp-off.webp" data-dark="assets/screens/04-dark-player-lamp-off.webp" data-light="assets/screens/07-bright-player.webp" alt="Busic Cassette Player inside Ink Bot" class="theme-aware-shot" loading="lazy" />
+            </div>
+          </article>
+
+          <!-- Feature 2: Gentle Chat -->
+          <article class="feature-card">
+            <div class="feature-visual compact-visual">
+              <img src="assets/screens/03-dark-chat-lamp-off.webp" data-dark="assets/screens/03-dark-chat-lamp-off.webp" data-light="assets/screens/08-bright-chat.webp" alt="Ink Bot Gentle Chat interface" class="theme-aware-shot" loading="lazy" />
+            </div>
+            <div class="feature-body">
+              <span class="feature-num">02 · GENTLE CHAT</span>
+              <h3>Company without configuration.</h3>
+              <p>
+                Quick answers through Google AI Mode with <strong>Duck.ai as an automatic anonymous fallback</strong> — optional Google sign-in, zero API keys. The Cyrabit rules engine mirrors abuse back and applies timed lockouts; worldview memory keeps your style locally. Streaming replies, Markdown import/export, per-account history, and reading aloud with system voices (English + Chinese, word highlight, 0.6–1.6× speed).
+              </p>
+              <p class="feature-note">
+                Includes <strong>Atkinson Hyperlegible</strong> &amp; <strong>Lexend</strong> typefaces for tired eyes and effortless reading.
+              </p>
+            </div>
+          </article>
+
+          <!-- Feature 3: 12 Pocket Games -->
+          <article class="feature-card">
+            <div class="feature-visual compact-visual">
+              <img src="assets/screens/05-dark-game-lamp-off.webp" data-dark="assets/screens/05-dark-game-lamp-off.webp" data-light="assets/screens/09-bright-game.webp" alt="12 monochrome mini games inside Ink Bot" class="theme-aware-shot" loading="lazy" />
+            </div>
+            <div class="feature-body">
+              <span class="feature-num">03 · POCKET ARCADE</span>
+              <h3>12 ink-on-paper mini games.</h3>
+              <p>
+                For the three minutes between deep tasks when your brain needs a quiet reset instead of an infinite social feed:
+              </p>
+              <div class="game-tags">
+                <span>Ink Snake</span>
+                <span>Block Rain</span>
+                <span>2048</span>
+                <span>Mine Sweep</span>
+                <span>Brick Break</span>
+                <span>Five in a Row</span>
+                <span>Sudoku</span>
+                <span>Memory Cards</span>
+                <span>Flappy Ink</span>
+                <span>Box Push</span>
+                <span>Star Shooter</span>
+                <span>Ink Maze</span>
+              </div>
+            </div>
+          </article>
+        </div>
+
+        <!-- Micro-details row (with Live Interactive LED Face Playground) -->
+        <div class="micro-details-grid">
+          <div class="micro-card micro-face-card">
+            <button type="button" class="led-face-panel" id="led-face-panel" title="Click to cycle Ink Bot expressions" aria-label="Interactive LED face — click to cycle expressions">
+              <svg id="live-face-svg" viewBox="0 0 120 44" aria-hidden="true">
+                <g id="live-face-eyes"></g>
+                <g id="live-face-mouth"></g>
+              </svg>
+              <span class="face-hint" id="face-mood-tag">calm · click me</span>
+            </button>
+            <h4>81 Living LED Faces</h4>
+            <p>Try a few moods in this little web demo. In the desktop app, 80+ pixel-art expressions blink and spring with mood, and 90 seconds of stillness brings an ink-wash screensaver of four scenes from sunrise to sunset.</p>
+          </div>
+          <div class="micro-card">
+            <h4>Scarf-Boy Rest Chime</h4>
+            <p>Click Miles at the bottom center to flip his badge into a 10-to-60 minute rest timer. Digits warm from white to soft rose, ending with a gentle electric-piano chime.</p>
+            <button type="button" class="text-action-btn" id="test-chime-btn">♪ Preview electric-piano rest chime</button>
+          </div>
+          <div class="micro-card">
+            <h4>Click-Through &amp; Adaptive</h4>
+            <p>Transparent edges click straight through to windows underneath. Double-click the frame to stretch full vertical height while keeping its slender footprint.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         NUMBERS MATRIX
+         ============================================================ -->
+    <section class="numbers-section" aria-label="Ink Bot by the numbers">
+      <div class="container">
+        <div class="numbers-grid">
+          <div class="num-item">
+            <strong>81</strong>
+            <span>Dot-matrix LED faces<br><small>29 emotional moods</small></span>
+          </div>
+          <div class="num-item">
+            <strong>18</strong>
+            <span>Retro CRT visuals<br><small>3 atmosphere levels</small></span>
+          </div>
+          <div class="num-item">
+            <strong>64</strong>
+            <span>Opening hexagrams<br><small>8 ink-line landscapes</small></span>
+          </div>
+          <div class="num-item">
+            <strong>12</strong>
+            <span>Pocket mini games<br><small>13 page transitions</small></span>
+          </div>
+          <div class="num-item">
+            <strong>8.7<small>MB</small></strong>
+            <span>Tiny native footprint<br><small>Native webview &amp; voices</small></span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         DOWNLOAD & PRICING SECTION (macOS · Apple Silicon · Intel)
+         ============================================================ -->
+    <section class="download-section" id="download">
+      <div class="container">
+        <div class="section-head">
+          <span class="section-kicker">DESKTOP ONLY · NO SUBSCRIPTIONS · NO MOBILE DISTRACTIONS</span>
+          <h2>Bring Ink Bot to your desk.</h2>
+          <p>
+            Built exclusively for macOS on Apple Silicon and Intel Macs where deep work and late nights happen.
+          </p>
+        </div>
+
+        <div class="pricing-grid">
+          <!-- Card 1: Ink Bot Lite -->
+          <div class="price-card featured-card">
+            <div class="price-header">
+              <div>
+                <span class="badge-live">MACOS PREVIEW · v1.3.1</span>
+                <h3>Ink Bot Lite</h3>
+              </div>
+              <div class="price-tag">
+                <strong>$0</strong>
+                <small>Free during preview</small>
+              </div>
+            </div>
+
+            <p class="price-desc">
+              An ink-wash companion for macOS: 81 LED expressions, Busic lo-fi cassette deck with 40 built-in jazz tracks, 64 hexagrams, gentle chat (Google sign-in or anonymous Duck.ai), night lamp, rest timer, and all 12 mini games. The app is about 8.7 MB; the installer is about 182–183 MB.
+            </p>
+
+            <div class="os-selector" role="group" aria-label="Choose your Mac processor">
+              <button type="button" class="os-card active" data-os="mac" data-arch="arm">
+                <span class="os-name">Apple Silicon</span>
+                <small>macOS 13+ · v1.3.1 · ~182 MB</small>
+                <span class="os-detected" id="badge-mac-arm" hidden>Your Mac</span>
+              </button>
+              <button type="button" class="os-card" data-os="mac" data-arch="x86">
+                <span class="os-name">Intel</span>
+                <small>macOS 13+ · v1.3.1 · ~183 MB</small>
+                <span class="os-detected" id="badge-mac-x86" hidden>Your Mac</span>
+              </button>
+            </div>
+            <p class="paused-platforms-note" id="paused-platforms-note">Windows and Linux downloads are paused while those editions are being prepared.</p>
+
+            <div class="purchase-actions">
+              <button type="button" class="btn btn-primary btn-lg btn-full" id="buy-lite-btn">
+                Download for <span id="selected-os-name">Apple Silicon</span>
+              </button>
+              <div class="purchase-sublinks">
+                <a id="itch-link" class="text-link" hidden>Visit the shop ↗</a>
+                <a id="github-link" class="text-link" hidden>MIT Player Source ↗</a>
+              </div>
+            </div>
+
+            <details class="install-notes">
+              <summary>First-launch notes for macOS</summary>
+              <div class="install-notes-body">
+                <p><strong>Apple Silicon:</strong> Install <code>Ink-Bot-Lite-1.3.1-mac.pkg</code>. <strong>Intel:</strong> Install <code>Ink-Bot-Lite-1.3.1-mac-intel.pkg</code>. Both require macOS 13.0 or later.</p>
+                <p>The installer packages are unsigned and the app is ad-hoc signed (no Apple Developer certificate yet). If macOS blocks the app, right-click <strong>Ink Bot Lite</strong> in Applications → <strong>Open</strong> → <strong>Open</strong>. As a fallback, run <code>xattr -dr com.apple.quarantine "/Applications/Ink Bot Lite.app"</code> in Terminal.</p>
+                <p>Windows and Linux downloads are paused. Google chat availability depends on account, region and service limits. Spotify and NetEase use official players; subscriptions or playback restrictions may apply.</p>
+              </div>
+            </details>
+          </div>
+
+          <!-- Card 2: Ink Bot Pro Roadmap -->
+          <div class="price-card pro-card">
+            <div class="price-header">
+              <div>
+                <span class="badge-soon">ON THE DRAWING BOARD</span>
+                <h3>Ink Bot Pro</h3>
+              </div>
+              <div class="price-tag muted-tag">
+                <strong>Coming</strong>
+                <small>Expanded Edition</small>
+              </div>
+            </div>
+
+            <p class="price-desc">
+              A richer, more expressive Ink Bot is planned. We’re exploring how Miles, music, and ink-wash scenes could grow together. Features, pricing and release platforms are not yet final.
+            </p>
+
+            <ul class="pro-list">
+              <li>A more expressive ink-wash desktop companion</li>
+              <li>New visual scenes and musical possibilities</li>
+              <li>A quieter connection to Miles’s world</li>
+              <li>Follow the making of it — no release date promised</li>
+            </ul>
+
+            <div class="pro-actions">
+              <a href="https://x.com/ShuimoStudio" target="_blank" rel="noopener" class="btn btn-outline btn-full">
+                Follow @ShuimoStudio for Pro Updates ↗
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         SHUIMO STUDIO MANIFESTO & PLAYLIST ECOSYSTEM
+         ============================================================ -->
+    <section class="studio-section" id="studio">
+      <div class="container">
+        <div class="studio-box">
+          <div class="studio-emblem-col">
+            <button type="button" class="studio-logo-ring alarm-trigger" id="alarm-trigger" aria-expanded="false" aria-controls="alarm-panel" title="Set a quiet alarm">
+              <img src="assets/logo-circle.png" alt="Shuimo Studio — Miles in Scarf" width="180" height="180" />
+            </button>
+            <span class="studio-chinese-seal">AN ISLAND TO DWELL</span>
+            <p class="studio-alarm-hint">Tap Miles to set a quiet alarm — the chime rings once, then rests.</p>
+            <div class="alarm-panel" id="alarm-panel" hidden>
+              <p class="alarm-panel-title">Quiet alarm</p>
+              <div class="alarm-minutes" role="group" aria-label="Alarm in minutes">
+                <button type="button" data-minutes="10">10</button>
+                <button type="button" data-minutes="20">20</button>
+                <button type="button" data-minutes="30">30</button>
+                <button type="button" data-minutes="40">40</button>
+                <button type="button" data-minutes="50">50</button>
+                <button type="button" data-minutes="60">60</button>
+              </div>
+              <p class="alarm-status" id="alarm-status" aria-live="polite">No alarm set</p>
+              <button type="button" class="alarm-cancel" id="alarm-cancel" hidden>Cancel alarm</button>
+            </div>
+          </div>
+
+          <div class="studio-text-col">
+            <span class="section-kicker">ABOUT SHUIMO STUDIO</span>
+            <h2>Software shaped like ink on rice paper.</h2>
+            <p>
+              <strong>Shuimo Studio</strong> is an independent software workshop founded by healing-music composer <strong>Charlie Chow</strong>. For twelve years, our music has kept quiet company with night owls, writers, coders, and anyone searching for ten calm minutes in a noisy world.
+            </p>
+            <p>
+              We build desktop tools with the same restraint: monochrome ink aesthetics, tactile analog warmth, tiny file sizes, and respect for your attention. The same tapes that spin inside Ink Bot’s cassette deck are pressed for everyone — two tapes are free, the rest $2.99 each, on our <a href="playlist.html"><strong>Playlists</strong></a> page.
+            </p>
+
+            <blockquote class="studio-wish">
+              “May none in this world go sleepless. May every restless mind find an island.”
+              <cite>— Charlie Chow, Shuimo Studio</cite>
+            </blockquote>
+
+            <div class="ecosystem-links">
+              <a href="playlist.html" class="eco-pill">
+                <strong>Playlists</strong>
+                <span>Free tapes for the deck ↗</span>
+              </a>
+              <a href="https://x.com/ShuimoStudio" target="_blank" rel="noopener" class="eco-pill">
+                <strong>@ShuimoStudio</strong>
+                <span>Updates on X (Twitter) ↗</span>
+              </a>
+              <a href="https://www.youtube.com/@ShuimoStudio" target="_blank" rel="noopener" class="eco-pill">
+                <strong>YouTube</strong>
+                <span>Miles Visual Loops &amp; Radio ↗</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ============================================================
+       FOOTER (With "Turn off the lamp" reset)
+       ============================================================ -->
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo-circle.png" alt="" width="32" height="32" class="footer-mini-logo" />
+        <div>
+          <a class="brand-name" href="index.html">Shuimo Studio</a>
+          <span class="footer-about">Quiet software and music, made by Charlie Chow.</span>
+        </div>
+      </div>
+      <div class="footer-link-group" aria-label="Explore">
+        <span class="footer-group-label">Explore</span>
+        <a href="index.html">Home</a>
+        <a href="playlist.html">Playlist</a>
+        <a href="help.html">Help</a>
+      </div>
+      <div class="footer-link-group" aria-label="Product">
+        <span class="footer-group-label">Product</span>
+        <a href="index.html#download">Download</a>
+        <a href="help.html#install">Installation</a>
+        <a href="help.html#troubleshooting">Troubleshooting</a>
+      </div>
+      <div class="footer-link-group" aria-label="Connect">
+        <span class="footer-group-label">Connect</span>
+        <a href="https://x.com/ShuimoStudio" target="_blank" rel="noopener">X / Twitter</a>
+        <a href="https://www.youtube.com/@ShuimoStudio" target="_blank" rel="noopener">YouTube</a>
+        <a href="mailto:hello@shuimo.studio">Email</a>
+      </div>
+      <div class="footer-meta">
+        <span>© 2026 Shuimo Studio · shuimo.studio</span>
+        <span class="footer-legal"><a href="privacy.html">Privacy</a> · <a href="terms.html">Terms</a> · <a href="refund.html">Refunds</a></span>
+        <button type="button" class="footer-lamp-reset" id="return-dark-btn">Turn off the lamp</button>
+        <span>Made for quiet moments.</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ============================================================
+       CHECKOUT / DOWNLOAD MODAL (Ready for Lemon Squeezy / itch.io)
+       ============================================================ -->
+  <div class="modal-backdrop" id="checkout-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <button type="button" class="modal-close" id="modal-close-btn" aria-label="Close dialog">×</button>
+      <img src="assets/logo-circle.png" alt="" width="56" height="56" class="modal-logo" />
+      <span class="section-kicker" id="modal-kicker">INK BOT LITE v1.3.1</span>
+      <h3 id="modal-title">Download Ink Bot Lite</h3>
+      <p id="modal-desc">
+        <span id="modal-status">Free during preview. The installer is unsigned; read the first-launch notes below.</span> Selected Mac: <strong id="modal-os-label">Apple Silicon</strong><span id="modal-chip" class="os-chip" hidden></span>.
+      </p>
+      <div class="modal-actions">
+        <a id="modal-primary-link" class="btn btn-primary btn-full" target="_blank" rel="noopener" hidden>Download for Apple Silicon</a>
+        <a href="playlist.html" class="btn btn-ghost btn-full">
+          Browse Free Playlists ↗
+        </a>
+      </div>
+      <p class="modal-footnote">
+        Free during preview. The installer is unsigned and the app is ad-hoc signed; follow the macOS first-launch notes on this page if Gatekeeper blocks it.
+      </p>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       SITE MAP & CONTACT MODAL
+       ============================================================ -->
+  <div class="modal-backdrop" id="sitemap-modal" hidden>
+    <div class="modal-card sitemap-card" role="dialog" aria-modal="true" aria-labelledby="sitemap-title">
+      <button type="button" class="modal-close" id="sitemap-close-btn" aria-label="Close dialog">×</button>
+      <img src="assets/logo-circle.png" alt="" width="56" height="56" class="modal-logo" />
+      <span class="section-kicker">SHUIMO STUDIO</span>
+      <h3 id="sitemap-title">Site Map</h3>
+      <nav class="sitemap-links" aria-label="Site map">
+        <a href="#ink-bot">Ink Bot — Live Demo</a>
+        <a href="#oracle">Yijing</a>
+        <a href="#craft">Craft &amp; Features</a>
+        <a href="#download">Download</a>
+        <a href="playlist.html">Playlists</a>
+        <a href="#studio">Shuimo Studio</a>
+      </nav>
+
+      <div class="contact-block">
+        <h4>Contact</h4>
+        <p class="contact-note">Leave a note on the board — your email stays on this device only.</p>
+        <div class="contact-board" id="contact-board" aria-live="polite"></div>
+        <form id="contact-form" class="contact-form">
+          <input type="email" id="contact-email" placeholder="you@example.com" required autocomplete="email" />
+          <textarea id="contact-message" rows="3" placeholder="Leave a message…" required></textarea>
+          <button type="submit" class="btn btn-primary btn-full">Leave a note</button>
+          <p class="contact-status" id="contact-status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- Coming soon: shown when the header Playlist entry is clicked.
+       Styled like the Sign in window on playlist.html. No login form. -->
+  <div class="cs-login-backdrop" id="coming-soon-modal" hidden>
+    <div class="cs-login-card" role="dialog" aria-modal="true" aria-labelledby="coming-soon-title">
+      <div class="cs-login-head">
+        <h3 id="coming-soon-title">Coming soon</h3>
+        <button type="button" class="cs-login-close" id="coming-soon-close" aria-label="Close">×</button>
+      </div>
+      <button type="button" class="cs-login-done" id="coming-soon-done">Done</button>
+    </div>
+  </div>
+
+  <noscript><style>#dark-curtain,.studio-lamp{display:none!important}body.stage-dark{overflow:auto;background:#0c0c10}.wake-step-1,.wake-step-2,.wake-step-3,.wake-step-4{opacity:1;transform:none;filter:none}</style><p style="padding:24px;text-align:center">Enable JavaScript to choose the Apple Silicon or Intel Mac installer.</p></noscript>
+  <script src="site-config.js?v=3"></script>
+  <script src="hexagrams.js?v=1"></script>
+  <script src="faces81.js?v=1"></script>
+  <script src="keep-deck.js?v=4"></script>
+  <script src="script.js?v=21"></script>
+</body>
+</html>

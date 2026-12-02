@@ -1,0 +1,10 @@
+.DS_Store
+node_modules/
+dist/
+test-results/
+strix_runs/
+.wrangler/
+audio/
+shuimo-deploy-*/
+*-tmp.mjs
+audit-*.mjs
