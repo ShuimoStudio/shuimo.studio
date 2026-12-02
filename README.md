@@ -1,4 +1,4 @@
-<p align="center"><img src="assets/logo.png" width="120" alt="Shuimo Studio logo" onerror="this.remove()"></p>
+<p align="center"><img src="assets/logo-circle.png" width="120" alt="Shuimo Studio logo" onerror="this.remove()"></p>
 
 <h1 align="center">shuimo.studio</h1>
 
