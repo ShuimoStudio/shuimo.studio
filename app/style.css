@@ -592,16 +592,3 @@ html[data-theme="light"] .coin-face[data-face="alarm"] { color: #111114; }
 #google-signout { flex: none; align-self: center; }
 .google-initial { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 16px; }
 .google-initial[hidden] { display: none; }
-
-/* ---------- host=playlist: Ink Bot floats free — no casing, no card behind it;
-   only the silhouette is rounded, so every painted layer clips to the same arc -- */
-.host-playlist .body {
-  background: transparent;
-  border: 0;
-  border-radius: 30px;
-  box-shadow: none;
-  clip-path: inset(0 round 30px);
-}
-.host-playlist .bot::before { display: none; }
-.host-playlist .screen { background: transparent; box-shadow: none; margin: 0 10px; }
-.host-playlist .pages { border-radius: 24px; }

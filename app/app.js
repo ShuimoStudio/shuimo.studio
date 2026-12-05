@@ -1609,15 +1609,9 @@ function playerDesignWidth() {
 function fit() {
   design.w = playerDesignWidth();
   if (design.w !== sentPlayerW) { sentPlayerW = design.w; try { bridge("playerWidth", { w: design.w, h: design.h }); } catch (e) {} }
-  // the whole Ink Bot scales with the window (and so with the screen): same relative size on every screen
-  // Playlist drawer is already full-viewport (panel top:0). Padding the bot
-  // down by the header height shifted the rounded cap up into overflow, which
-  // is why a second entry looked clipped. Keep --bot-top at 0 so every open
-  // matches the first-entry rounded shell.
-  let topPad = 0;
-  const availH = document.documentElement.classList.contains("host-playlist")
-    ? Math.max(1, innerHeight - topPad)
-    : Math.max(360, innerHeight - topPad);
+  // Both website slots are the same size. Fit to that slot in either host.
+  const topPad = 0;
+  const availH = Math.max(window.__inkEmbedded ? 1 : 360, innerHeight);
   const s = Math.min(availH / design.h, innerWidth / design.w);
   const r = document.documentElement.style;
   r.setProperty("--bw", design.w + "px");

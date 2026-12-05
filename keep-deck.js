@@ -72,7 +72,7 @@
           curtainOn = cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05
             && curtain.getAttribute('aria-hidden') !== 'true';
         }
-        var vis = !curtainOn && r.width > 2 && r.height > 2 &&
+        var vis = !curtainOn && getComputedStyle(slot).visibility !== 'hidden' && r.width > 2 && r.height > 2 &&
           r.left < document.documentElement.clientWidth && r.right > 0 && r.bottom > 0;
         var key = [r.left, r.top, r.width, r.height, vis, curtainOn].join(',');
         if (key === lastReport) return;
@@ -102,7 +102,13 @@
       if (panel) {
         var shell = panel.closest('.pl-shell');
         if (shell && typeof MutationObserver !== 'undefined') {
-          new MutationObserver(measureNextFrame).observe(shell, { attributes: true, attributeFilter: ['class'] });
+          var change = new MutationObserver(measureNextFrame);
+          change.observe(shell, { attributes: true, attributeFilter: ['class'] });
+          var nav = document.querySelector('.pl-nav');
+          if (nav) change.observe(nav, { attributes: true, attributeFilter: ['class'] });
+          document.querySelectorAll('.modal-backdrop').forEach(function (el) {
+            change.observe(el, { attributes: true, attributeFilter: ['hidden'] });
+          });
         }
         panel.addEventListener('transitionrun', function (e) {
           if (e.target !== panel || e.propertyName !== 'transform') return;
@@ -414,23 +420,15 @@
       if (!desktopMotion || !f || !f.animate || !from.width || !from.height ||
           from.bottom < 0 || from.top > innerHeight) { finish(); return; }
 
-      var bw = 351, bh = 1000;
-      try {
-        var style = f.contentDocument.documentElement.style;
-        bw = parseFloat(style.getPropertyValue('--bw')) || bw;
-        bh = parseFloat(style.getPropertyValue('--bh')) || bh;
-      } catch (_) {}
-      var oldScale = Math.min(Math.max(360, from.height) / bh, from.width / bw);
-      var newScale = Math.min(slot.h / bh, slot.w / bw);
-      var scale = newScale / oldScale;
-      var dx = slot.l + slot.w / 2 - (from.left + from.width / 2);
+      // The homepage and drawer share the same viewport-sized frame.
+      // Move the live chassis, without any scale or viewport reflow in flight.
+      var dx = slot.l - from.left;
       var dy = slot.t - from.top;
-      var origin = { transformOrigin: '50% 0' };
       try {
         animation = f.animate([
-          Object.assign({ transform: 'translate(0px, 0px) scale(1)' }, origin),
-          Object.assign({ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')' }, origin)
-        ], { duration: 620, easing: 'cubic-bezier(.25,.1,.18,1)', fill: 'forwards' });
+          { transform: 'translate(0px, 0px)' },
+          { transform: 'translate(' + dx + 'px,' + dy + 'px)' }
+        ], { duration: 570, easing: 'cubic-bezier(.25,.1,.18,1)', fill: 'forwards' });
         animation.id = 'shuimo-dock-flight';
         animation.onfinish = finish;
         revealTimer = setTimeout(function () { show(true); }, 225);

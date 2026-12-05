@@ -27,15 +27,7 @@
       --muted: #6b6b6b;
       --line: rgba(255,255,255,0.09);
       --line-strong: rgba(255,255,255,0.18);
-      /* One layout size for direct entry and the preserved player. Use the
-         small viewport so browser bars can't make the drawer pulse. */
-      --panel-natural: clamp(min(230px, 37vh), 30vh, 360px);
-      --panel-w: min(var(--panel-natural), 86vw);
       --sans: "Courier New", Courier, ui-monospace, Menlo, Consolas, monospace;
-    }
-    @supports (height: 100svh) {
-      :root { --panel-natural: clamp(min(230px, 37svh), 30svh, 360px); }
-      .pl-panel { height: 100svh; }
     }
     @media (prefers-color-scheme: light) {
       :root {
@@ -254,7 +246,6 @@
 
     .pl-panel {
       position: fixed; top: 0; bottom: 0; z-index: 44;
-      width: var(--panel-w);
       border: 0; border-radius: 0;
       background: transparent;
       display: flex; flex-direction: column;
@@ -279,18 +270,6 @@
     .pl-panel-head .hide-btn:hover { color: var(--ink); background: var(--card); }
     .pl-panel iframe { flex: 1; width: 100%; border: 0; display: block; background: transparent; }
 
-    /* ---------- wide screens: center catalog yields to the open panel ---------- */
-    @media (min-width: 1241px) {
-      .pl-shell.right-on .pl-center { padding-right: max(0px, calc(var(--panel-w) + 34px - max(0px, (100vw - 1600px) / 2))); }
-      .pl-header-inner, .pl-footer {
-        transition: padding-right var(--ink-damp-time) var(--ink-damp);
-      }
-      .pl-header.right-on .pl-header-inner,
-      .pl-footer.right-on {
-        padding-right: max(24px, calc(var(--panel-w) + 30px - max(0px, (100vw - 1600px) / 2)));
-      }
-    }
-
     /* reopen/collapse tab — always visible; it straddles the panel's inner
        edge when open (obvious Hide) and sits flush on the screen edge when
        closed (Show), like a drawer pull. */
@@ -305,7 +284,6 @@
                   right var(--ink-damp-time) var(--ink-damp);
     }
     .panel-tab { right: 0; border-right: 0; }
-    .pl-shell.right-on .panel-tab { right: calc(var(--panel-w) - 13px); border-radius: 8px; border-right: 1px solid var(--line-strong); }
     .panel-tab:hover { color: var(--ink); border-color: var(--ink); }
 
     /* ---------- homepage -> playlist transition entrance ---------- */
@@ -321,14 +299,13 @@
     body.entering .pl-center > *:nth-child(3) { animation-delay: .08s; }
     body.entering .pl-center > *:nth-child(4) { animation-delay: .12s; }
     body.entering .pl-center > *:nth-child(5) { animation-delay: .16s; }
-    body.entering .pl-header, body.entering .pl-footer {
+    body.entering .pl-footer {
       opacity: 0;
       animation: plRise .42s cubic-bezier(.22,.65,.34,1) both;
     }
     /* Dest is warmed during the fly: hold the rise at its first frame until
        the host posts shuimoReveal (enter-go). The drawer is already open. */
     body.entering:not(.enter-go) .pl-center > *,
-    body.entering:not(.enter-go) .pl-header,
     body.entering:not(.enter-go) .pl-footer { animation-play-state: paused; }
 
     /* arriving from the homepage flight: the device already landed — the
@@ -346,7 +323,6 @@
     @media (prefers-reduced-motion: reduce) {
       :root { --ink-damp: ease; --ink-damp-time: .2s; }
       body.entering .pl-center > *,
-      body.entering .pl-header,
       body.entering .pl-footer { animation-duration: .01s !important; animation-delay: 0s !important; }
     }
 
@@ -706,7 +682,7 @@
     .pl-footer a:hover { color: var(--ink); }
 
     /* ---------- narrow screens ---------- */
-    @media (max-width: 1240px) {
+    @media (max-width: 1023px) {
       .pl-center { padding-top: 8px; }
     }
     @media (max-width: 720px) {
@@ -715,23 +691,27 @@
       .song-group-head img { width: 36px; height: 36px; }
     }
   </style>
+  <link rel="stylesheet" href="studio-layout.css?v=1" />
   <!-- Speculation Rules: prerender the homepage so flying back to the studio
        restores the Ink Bot deck instantly — music keeps its place. -->
   <script type="speculationrules">
   {"prerender":[{"source":"list","urls":["index.html","index.html#ink-bot"],"eagerness":"immediate"}],
-   "prefetch":[{"source":"list","urls":["app/index.html?v=22","app/busic.html?v=15","/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3"],"eagerness":"immediate"}]}
+   "prefetch":[{"source":"list","urls":["app/index.html?v=24","app/busic.html?v=15","/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3"],"eagerness":"immediate"}]}
   </script>
-  <script src="keep-deck.js?v=6"></script>
+  <script src="keep-deck.js?v=7"></script>
 </head>
 <body>
 
-  <header class="pl-header">
-    <div class="wrap pl-header-inner">
+  <header class="pl-header" data-studio-header>
+    <div class="pl-header-inner studio-rail">
       <a href="index.html" class="brand">
         <img src="assets/logo-circle.png" alt="Shuimo Studio" />
-        <span><strong>SHUIMO STUDIO</strong><small>INK BOT LITE</small></span>
+        <span><strong>Shuimo Studio</strong></span>
       </a>
-      <nav class="pl-nav" aria-label="Primary">
+      <button type="button" class="pl-menu-toggle" id="pl-menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="pl-nav">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h14"/></svg>
+      </button>
+      <nav class="pl-nav" id="pl-nav" aria-label="Primary">
         <a href="index.html#ink-bot">Ink Bot</a>
         <a href="index.html#oracle">Yijing</a>
         <a href="index.html#craft">Craft</a>
@@ -740,9 +720,11 @@
         <a href="playlist.html" class="active" aria-current="page">Playlist</a>
         <a href="help.html">Help</a>
       </nav>
-      <button type="button" class="btn-mini" id="cart-btn" aria-label="Cart"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Cart<span class="cart-n" id="cart-n" hidden>0</span></button>
+      <div class="pl-header-actions">
+      <button type="button" class="btn-mini" id="cart-btn" aria-label="Cart"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg><span class="pl-cart-label">Cart</span><span class="cart-n" id="cart-n" hidden>0</span></button>
       <div class="user-zone" id="user-zone">
         <button type="button" class="btn-mini" id="signin-btn">Sign in</button>
+      </div>
       </div>
     </div>
   </header>
@@ -808,7 +790,7 @@
       </main>
 
       <!-- RIGHT · Ink Bot chat (fixed width, hideable, not resizable) -->
-      <aside class="pl-panel pl-panel-right" aria-label="Ink Bot chat">
+      <aside class="pl-panel pl-panel-right" data-studio-dock aria-label="Ink Bot chat">
         <div class="pl-panel-in">
           <iframe id="chat-frame" title="Ink Bot Lite — chat" allow="autoplay"></iframe>
           <script>
@@ -817,7 +799,7 @@
               var kept = false;
               try { kept = window !== window.top && /(?:^|[?&])kept=1(?:&|$)/.test(location.search); } catch (e) {}
               if (kept) { f.setAttribute('data-shuimo-slot', '1'); return; }
-              f.src = 'app/index.html?v=23&host=playlist';
+              f.src = 'app/index.html?v=24&host=playlist';
             })();
           </script>
         </div>
@@ -1058,10 +1040,28 @@
         });
       }
 
+      var menuButton = document.getElementById('pl-menu-toggle');
+      var menuNav = document.getElementById('pl-nav');
+      function setMenu(open) {
+        menuNav.classList.toggle('is-open', open);
+        menuButton.setAttribute('aria-expanded', String(open));
+        menuButton.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+      }
+      menuButton.addEventListener('click', function () { setMenu(!menuNav.classList.contains('is-open')); });
+      document.addEventListener('click', function (e) {
+        if (!menuButton.contains(e.target) && (!menuNav.contains(e.target) || e.target.closest('a'))) setMenu(false);
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape' && menuNav.classList.contains('is-open')) {
+          setMenu(false);
+          menuButton.focus();
+        }
+      });
+
       /* ---------------- single Ink Bot drawer (right side only) ---------------- */
       var LS_PANELS = 'shuimo.panels.v3';
       var SESSION_PANEL = 'shuimo.playlist.drawer.v1';
-      var narrowMQ = window.matchMedia('(max-width: 1240px)');
+      var narrowMQ = window.matchMedia('(max-width: 1023px)');
       var panelOpen = false;
       try {
         var sessionPanel = sessionStorage.getItem(SESSION_PANEL);
@@ -1079,11 +1079,6 @@
         /* edge tab doubles as the obvious collapse handle while open */
         var tr = document.querySelector('.panel-tab-right');
         if (tr) tr.textContent = open ? 'INK BOT · Hide' : 'INK BOT · Show';
-        /* header & footer live outside .pl-shell — tag them directly so the
-           top bar slides its contents left of the open drawer */
-        var hdr = document.querySelector('.pl-header'), ftr = document.querySelector('.pl-footer');
-        if (hdr) hdr.classList.toggle('right-on', open);
-        if (ftr) ftr.classList.toggle('right-on', open);
       }
       function setPanel(open) {
         panelOpen = open;
@@ -2006,6 +2001,7 @@
         var chip = document.createElement('button');
         chip.type = 'button'; chip.className = 'user-chip'; chip.id = 'settings-open';
         chip.title = 'Studio settings';
+        chip.setAttribute('aria-label', 'Studio settings');
         chip.innerHTML = '<span class="avatar">' + (user.avatar
           ? '<img src="' + esc(user.avatar) + '" alt="" referrerpolicy="no-referrer" />'
           : esc(user.name.trim().charAt(0) || '?')) + '</span>'
