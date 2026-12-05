@@ -2583,3 +2583,92 @@ body.pl-flight .hero-copy {
 body.pl-flight .hero-stage {
   transition: opacity 0.9s ease;
 }
+
+/* Homepage taskbar: even icon slots and a compact, balanced right edge. */
+#site-header .header-inner {
+  padding-inline: 16px;
+}
+
+#site-header .header-controls {
+  gap: 6px;
+}
+
+/* The main Download link and the hero already provide this action. */
+#site-header .header-controls > .btn[href="#download"] {
+  display: none;
+}
+
+#site-header .site-nav .nav-icon {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+}
+
+#site-header .nav-icon svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+
+#site-header .nav-icon[aria-label$="Hugging Face"] svg {
+  width: 19px;
+  height: 19px;
+}
+
+@media (min-width: 961px) {
+  #site-header .header-inner {
+    gap: clamp(12px, 1.6vw, 20px);
+  }
+
+  #site-header .site-nav {
+    flex: 1 1 auto;
+    padding-inline-start: clamp(4px, calc((100vw - 960px) / 12), 16px);
+    justify-content: space-between;
+    gap: clamp(10px, 1.25vw, 16px);
+  }
+
+  #site-header .site-nav > a {
+    white-space: nowrap;
+  }
+
+  #site-header .nav-social {
+    display: inline-flex;
+    flex: 0 0 auto;
+    gap: 2px;
+    margin-left: 0;
+    padding-left: clamp(8px, 1vw, 13px);
+  }
+
+  #site-header .hw-toggle {
+    min-width: 68px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 960px) {
+  #site-header .header-inner {
+    flex-wrap: nowrap;
+  }
+
+  #site-header .brand {
+    margin-inline-end: auto;
+  }
+
+  #site-header .header-inner.nav-open .site-nav {
+    background: var(--bg);
+  }
+
+  #site-header .header-inner.nav-open .nav-icon {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (max-width: 640px) {
+  #site-header .header-inner {
+    padding-inline: 12px;
+  }
+}
