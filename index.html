@@ -21,13 +21,13 @@
   <link rel="stylesheet" href="styles.css?v=14" />
   <link rel="preload" as="audio" href="/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3" type="audio/mpeg" />
   <link rel="prefetch" href="playlist.html" />
-  <link rel="prefetch" href="app/index.html?v=22" />
+  <link rel="prefetch" href="app/index.html?v=23" />
   <!-- Speculation Rules: prerender the playlist page so the Ink Bot deck is
        already booted when the visitor clicks over — music resumes near-instantly.
        Unsupported browsers ignore this and keep the normal load path. -->
   <script type="speculationrules">
   {"prerender":[{"source":"list","urls":["playlist.html","playlist.html?from=home"],"eagerness":"immediate"}],
-   "prefetch":[{"source":"list","urls":["app/index.html?v=22","app/busic.html?v=15"],"eagerness":"immediate"}]}
+   "prefetch":[{"source":"list","urls":["app/index.html?v=23","app/busic.html?v=15"],"eagerness":"immediate"}]}
   </script>
   <!-- Coming soon dialog: visual language copied from playlist.html #signin-modal
        (user login window). Scoped class names so homepage checkout/sitemap
@@ -293,7 +293,7 @@
                   var kept = false;
                   try { kept = window !== window.top && /(?:^|[?&])kept=1(?:&|$)/.test(location.search); } catch (e) {}
                   if (kept) { f.setAttribute('data-shuimo-slot', '1'); return; }
-                  f.src = 'app/index.html?v=22&host=home';
+                  f.src = 'app/index.html?v=23&host=home';
                 })();
               </script>
               <div class="hardware-toast" id="hardware-toast" aria-live="polite" hidden></div>
@@ -739,7 +739,7 @@
   <script src="site-config.js?v=3"></script>
   <script src="hexagrams.js?v=1"></script>
   <script src="faces81.js?v=1"></script>
-  <script src="keep-deck.js?v=5"></script>
+  <script src="keep-deck.js?v=6"></script>
   <script src="script.js?v=22"></script>
 </body>
 </html>

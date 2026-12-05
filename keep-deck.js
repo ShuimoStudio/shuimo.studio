@@ -59,6 +59,7 @@
   /* ---------------- kept child (overlay page): no second deck ---------------- */
   if (isKeptChild()) {
     window.__shuimoKeptChild = true;
+    var lastReport = '', frameRequest = 0, movingPanel = false;
     function reportSlot() {
       try {
         var slot = localSlotEl();
@@ -71,7 +72,11 @@
           curtainOn = cs.display !== 'none' && cs.visibility !== 'hidden' && Number(cs.opacity) > 0.05
             && curtain.getAttribute('aria-hidden') !== 'true';
         }
-        var vis = !curtainOn && r.width > 2 && r.height > 2;
+        var vis = !curtainOn && r.width > 2 && r.height > 2 &&
+          r.left < document.documentElement.clientWidth && r.right > 0 && r.bottom > 0;
+        var key = [r.left, r.top, r.width, r.height, vis, curtainOn].join(',');
+        if (key === lastReport) return;
+        lastReport = key;
         window.parent.postMessage({
           shuimoSlot: {
             l: r.left, t: r.top, w: r.width, h: r.height,
@@ -81,22 +86,46 @@
         }, ORIGIN);
       } catch (e) {}
     }
+    function measureNextFrame() {
+      if (frameRequest) return;
+      frameRequest = requestAnimationFrame(function () {
+        frameRequest = 0;
+        reportSlot();
+        if (movingPanel) measureNextFrame();
+      });
+    }
     function bootChild() {
       var f = localLiveIframe();
-      if (f) {
-        try { f.removeAttribute('src'); f.src = 'about:blank'; } catch (e) {}
-        f.setAttribute('data-shuimo-slot', '1');
+      if (f) f.setAttribute('data-shuimo-slot', '1');
+      var slot = localSlotEl();
+      var panel = slot && slot.closest('.pl-panel-right');
+      if (panel) {
+        var shell = panel.closest('.pl-shell');
+        if (shell && typeof MutationObserver !== 'undefined') {
+          new MutationObserver(measureNextFrame).observe(shell, { attributes: true, attributeFilter: ['class'] });
+        }
+        panel.addEventListener('transitionrun', function (e) {
+          if (e.target !== panel || e.propertyName !== 'transform') return;
+          movingPanel = true;
+          measureNextFrame();
+        });
+        ['transitionend', 'transitioncancel'].forEach(function (event) {
+          panel.addEventListener(event, function (e) {
+            if (e.target !== panel || e.propertyName !== 'transform') return;
+            movingPanel = false;
+            measureNextFrame();
+          });
+        });
+      } else {
+        window.addEventListener('scroll', measureNextFrame, true);
       }
       reportSlot();
       try {
-        var ro = new ResizeObserver(reportSlot);
-        var slot = localSlotEl();
+        var ro = new ResizeObserver(measureNextFrame);
         if (slot) ro.observe(slot);
-        if (slot && slot.parentNode) ro.observe(slot.parentNode);
+        if (panel) ro.observe(panel);
       } catch (e) {}
-      window.addEventListener('resize', reportSlot);
-      window.addEventListener('scroll', reportSlot, true);
-      setInterval(reportSlot, 250);
+      window.addEventListener('resize', measureNextFrame);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bootChild);
     else bootChild();
@@ -251,7 +280,6 @@
     } catch (e) {}
     keep.mode = keep.hostMode;
     keep._toldHost = '';
-    keep._toldBox = '';
     dockLocal();
   }
 
@@ -393,7 +421,7 @@
         bh = parseFloat(style.getPropertyValue('--bh')) || bh;
       } catch (_) {}
       var oldScale = Math.min(Math.max(360, from.height) / bh, from.width / bw);
-      var newScale = Math.min(Math.max(360, slot.h) / bh, slot.w / bw);
+      var newScale = Math.min(slot.h / bh, slot.w / bw);
       var scale = newScale / oldScale;
       var dx = slot.l + slot.w / 2 - (from.left + from.width / 2);
       var dy = slot.t - from.top;
@@ -460,17 +488,12 @@
       if (keep.tryDock) { keep.tryDock(); return; }
       if (keep.mode !== keep.hostMode) placeOver(d.shuimoSlot);
       var host = d.shuimoSlot.host || keep.mode;
-      var box = [d.shuimoSlot.l, d.shuimoSlot.t, d.shuimoSlot.w, d.shuimoSlot.h].join(',');
-      /* inkHost must only fire on a real host change — slot reports every
-         250ms, and repeating inkHost:playlist would re-flip the deck and
-         re-apply host-playlist layout. */
+      /* A different position isn't a resize. Actual iframe size changes
+         already deliver a native resize event to the player. */
       if (keep._toldHost !== host) {
         keep._toldHost = host;
         tellHost(host);
-      } else if (keep._toldBox !== box && keep.iframe && keep.iframe.contentWindow) {
-        try { keep.iframe.contentWindow.dispatchEvent(new Event('resize')); } catch (e) {}
       }
-      keep._toldBox = box;
       return;
     }
     /* Dest / host -> live deck */

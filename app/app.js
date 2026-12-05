@@ -1615,7 +1615,9 @@ function fit() {
   // is why a second entry looked clipped. Keep --bot-top at 0 so every open
   // matches the first-entry rounded shell.
   let topPad = 0;
-  const availH = Math.max(360, innerHeight - topPad);
+  const availH = document.documentElement.classList.contains("host-playlist")
+    ? Math.max(1, innerHeight - topPad)
+    : Math.max(360, innerHeight - topPad);
   const s = Math.min(availH / design.h, innerWidth / design.w);
   const r = document.documentElement.style;
   r.setProperty("--bw", design.w + "px");

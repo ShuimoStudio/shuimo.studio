@@ -27,8 +27,15 @@
       --muted: #6b6b6b;
       --line: rgba(255,255,255,0.09);
       --line-strong: rgba(255,255,255,0.18);
-      --panel-w: 340px; /* fallback — JS sets it to the Ink Bot's exact rendered width */
+      /* One layout size for direct entry and the preserved player. Use the
+         small viewport so browser bars can't make the drawer pulse. */
+      --panel-natural: clamp(min(230px, 37vh), 30vh, 360px);
+      --panel-w: min(var(--panel-natural), 86vw);
       --sans: "Courier New", Courier, ui-monospace, Menlo, Consolas, monospace;
+    }
+    @supports (height: 100svh) {
+      :root { --panel-natural: clamp(min(230px, 37svh), 30svh, 360px); }
+      .pl-panel { height: 100svh; }
     }
     @media (prefers-color-scheme: light) {
       :root {
@@ -247,7 +254,7 @@
 
     .pl-panel {
       position: fixed; top: 0; bottom: 0; z-index: 44;
-      width: min(var(--panel-w), 94vw);
+      width: var(--panel-w);
       border: 0; border-radius: 0;
       background: transparent;
       display: flex; flex-direction: column;
@@ -298,7 +305,7 @@
                   right var(--ink-damp-time) var(--ink-damp);
     }
     .panel-tab { right: 0; border-right: 0; }
-    .pl-shell.right-on .panel-tab { right: calc(min(var(--panel-w), 94vw) - 13px); border-radius: 8px; border-right: 1px solid var(--line-strong); }
+    .pl-shell.right-on .panel-tab { right: calc(var(--panel-w) - 13px); border-radius: 8px; border-right: 1px solid var(--line-strong); }
     .panel-tab:hover { color: var(--ink); border-color: var(--ink); }
 
     /* ---------- homepage -> playlist transition entrance ---------- */
@@ -714,7 +721,7 @@
   {"prerender":[{"source":"list","urls":["index.html","index.html#ink-bot"],"eagerness":"immediate"}],
    "prefetch":[{"source":"list","urls":["app/index.html?v=22","app/busic.html?v=15","/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3"],"eagerness":"immediate"}]}
   </script>
-  <script src="keep-deck.js?v=5"></script>
+  <script src="keep-deck.js?v=6"></script>
 </head>
 <body>
 
@@ -810,7 +817,7 @@
               var kept = false;
               try { kept = window !== window.top && /(?:^|[?&])kept=1(?:&|$)/.test(location.search); } catch (e) {}
               if (kept) { f.setAttribute('data-shuimo-slot', '1'); return; }
-              f.src = 'app/index.html?v=22&host=playlist';
+              f.src = 'app/index.html?v=23&host=playlist';
             })();
           </script>
         </div>
@@ -1053,16 +1060,20 @@
 
       /* ---------------- single Ink Bot drawer (right side only) ---------------- */
       var LS_PANELS = 'shuimo.panels.v3';
-      /* panel starts hidden — the catalog is the star; tabs/toggles reveal it */
-      var panels = { right: false };
-      try { panels = Object.assign(panels, JSON.parse(localStorage.getItem(LS_PANELS) || '{}')); } catch (e) {}
-      /* narrow screens: overlay starts closed every visit (session-only state) */
-      var narrowOpen = { right: false };
+      var SESSION_PANEL = 'shuimo.playlist.drawer.v1';
       var narrowMQ = window.matchMedia('(max-width: 1240px)');
-
+      var panelOpen = false;
+      try {
+        var sessionPanel = sessionStorage.getItem(SESSION_PANEL);
+        panelOpen = sessionPanel === null
+          ? !narrowMQ.matches && !!(JSON.parse(localStorage.getItem(LS_PANELS) || '{}') || {}).right
+          : sessionPanel === 'open';
+      } catch (e) {}
+      var rightPanel = document.querySelector('.pl-panel-right');
       function applyPanels() {
-        var open = narrowMQ.matches ? narrowOpen.right : !!panels.right;
+        var open = panelOpen;
         shell.classList.toggle('right-on', open);
+        if (rightPanel) rightPanel.inert = !open;
         var el = document.getElementById('pt-right');
         if (el) { el.classList.toggle('on', open); el.setAttribute('aria-pressed', String(open)); }
         /* edge tab doubles as the obvious collapse handle while open */
@@ -1075,9 +1086,11 @@
         if (ftr) ftr.classList.toggle('right-on', open);
       }
       function setPanel(open) {
-        panels.right = open;
-        narrowOpen.right = open;
-        try { localStorage.setItem(LS_PANELS, JSON.stringify(panels)); } catch (e) {}
+        panelOpen = open;
+        try {
+          sessionStorage.setItem(SESSION_PANEL, open ? 'open' : 'closed');
+          if (!narrowMQ.matches) localStorage.setItem(LS_PANELS, JSON.stringify({ right: open }));
+        } catch (e) {}
         applyPanels();
       }
       document.querySelectorAll('[data-hide]').forEach(function (b) {
@@ -1085,22 +1098,20 @@
       });
       document.querySelectorAll('.panel-tab').forEach(function (b) {
         b.addEventListener('click', function () {
-          setPanel(!(narrowMQ.matches ? narrowOpen.right : panels.right));
+          setPanel(!panelOpen);
         });
       });
       var ptBtn = document.getElementById('pt-right');
       if (ptBtn) ptBtn.addEventListener('click', function () {
-        setPanel(!(narrowMQ.matches ? narrowOpen.right : panels.right));
+        setPanel(!panelOpen);
       });
       var keysBtn = document.getElementById('keys-btn');
       if (keysBtn) keysBtn.addEventListener('click', function () { openModal('keys-modal'); });
       var likedTab = document.getElementById('liked-tab');
       if (likedTab) likedTab.addEventListener('click', function () { openDetail(LIKED_ID); });
-      window.addEventListener('resize', applyPanels);
       applyPanels();
 
-      /* drawer width = the Ink Bot's exact rendered width — zero gaps, the
-         device keeps its designed proportions and simply scales to fit */
+      /* The iframe fits inside a stable, CSS-sized drawer. */
       var chatFrame = document.getElementById('chat-frame');
       function liveDeckFrame() {
         try {
@@ -1122,26 +1133,6 @@
         sendPlGesture(); setTimeout(sendPlGesture, 900); setTimeout(sendPlGesture, 2200);
       }, { capture: true, once: true });
       if (chatFrame) chatFrame.addEventListener('load', function () { if (gestureSentPl) sendPlGesture(); });
-      function fitPanelWidth() {
-        try {
-          var live = liveDeckFrame();
-          var d = live && live.contentDocument;
-          var de = d && d.documentElement && d.documentElement.style;
-          var bw = parseFloat(de && de.getPropertyValue('--bw')) || 351;
-          var bh = parseFloat(de && de.getPropertyValue('--bh')) || 1000;
-          var hi = chatFrame.clientHeight || (window.innerHeight - 40);
-          var sc = parseFloat(de && de.getPropertyValue('--s')) || 0;
-          var w = bw * (sc > 0 ? sc : hi / bh);
-          w = Math.max(230, Math.min(560, Math.round(w)));
-          shell.style.setProperty('--panel-w', w + 'px');
-        } catch (e) {}
-      }
-      if (chatFrame) {
-        chatFrame.addEventListener('load', fitPanelWidth);
-        window.addEventListener('resize', fitPanelWidth);
-        [400, 1200, 2600].forEach(function (ms) { setTimeout(fitPanelWidth, ms); });
-      }
-
       /* ---------------- web catalog -> Ink Bot library ---------------- */
       function findPl(id) {
         for (var i = 0; i < playlists.length; i++) if (playlists[i].id === id) return playlists[i];
@@ -1237,7 +1228,6 @@
            so tracks past PREVIEW_N stay locked even inside the player */
         syncLibrary(plId, (+p.price > 0 && !owns(p.id)) ? PREVIEW_N : 0);
         setPanel(true);
-        fitPanelWidth();
         var f = liveDeckFrame(), n = 0;
         (function send() {
           try {
@@ -1576,7 +1566,7 @@
       function playCustomTrack(cpId, ti) {
         var cp = findCustom(cpId); if (!cp || !cp.tracks.length) { toast('Playlist is empty'); return; }
         syncCustomTape(cp);
-        setPanel(true); fitPanelWidth();
+        setPanel(true);
         var f = liveDeckFrame(), n = 0;
         (function send() {
           try {
@@ -2376,7 +2366,7 @@
           /* do not bounce inkTheme back at the live deck — it already has this state */
         }
       });
-      if (chatFrame) chatFrame.addEventListener('load', function () { fitPanelWidth(); syncTheme(); sendLamp(); });
+      if (chatFrame) chatFrame.addEventListener('load', function () { syncTheme(); sendLamp(); });
       setTimeout(sendLamp, 1800);
       setTimeout(syncTheme, 1500);
 
@@ -2392,7 +2382,7 @@
         try { localStorage.setItem('shuimo.lamp.v1', '0'); } catch (e) {}
         document.body.classList.add('entering');
         shell.classList.add('no-motion');
-        setPanel(true);
+        if (keptChild || sessionPanel === null) setPanel(true);
         void shell.offsetWidth;
         requestAnimationFrame(function () { shell.classList.remove('no-motion'); });
         function startEnter() {
