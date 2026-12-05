@@ -766,165 +766,29 @@
     updateThemeControls();
 })();
 
-/* Homepage Ink Bot -> Playlist transition:
-   clicking any "playlist.html" link sends the live device gliding in a soft
-   arc toward the top-right corner (where the playlist page's Ink Bot drawer
-   will land) while it flips to the Music tab; the rest of the hero dims so
-   the eye follows the device. The playlist page then rises in staggered and
-   its drawer slides in from the same edge — one continuous motion. */
+/* Homepage → Playlist: the keep-deck controller moves the existing player. */
 (function () {
-    var device = document.getElementById('hardware-frame');
-    var iframe = device && device.querySelector('iframe');
     var flying = false;
-    var DURATION = 1420;
-    var FLY_EASE = 'linear(0, 0.0289 3.33%, 0.0961 6.67%, 0.3588 16.67%, 0.5161 23.33%, 0.583 26.67%, 0.6419 30%, 0.7378 36.67%, 0.8092 43.33%, 0.8617 50%, 0.8999 56.67%, 0.9385 66.67%, 0.968 80%, 0.9858 96.67%, 1)';
-
-    function flyToPlaylist() {
-        try { if (window.__shuimoKeep && typeof window.__shuimoKeep.prepare === 'function') window.__shuimoKeep.prepare('playlist.html?from=home'); } catch (_) {}
-        if (!device || !device.animate) { if (window.__shuimoKeep && window.__shuimoKeep.go) { window.__shuimoKeep.go('playlist.html?from=home'); return; } location.href = 'playlist.html?from=home'; return; }
-        var rect = device.getBoundingClientRect();
-        /* landing zone: the playlist page's Ink Bot drawer keeps the app's
-           own aspect — its width is bw*frameH/bh (same formula the playlist
-           page uses), so we can compute the EXACT size the Ink Bot will have
-           on the next page and grow the flying device to match it. That is
-           what kills the 'small->big' pop at the handoff: the device arrives
-           already at its destination size. */
-        var bw = 576, bh = 1000, panelW = 0, k = 1.3;
-        try {
-            var ade = iframe && iframe.contentDocument && iframe.contentDocument.documentElement;
-            var ast = ade && ade.style;
-            bw = parseFloat(ast && ast.getPropertyValue('--bw')) || 576;
-            bh = parseFloat(ast && ast.getPropertyValue('--bh')) || 1000;
-        } catch (_) {}
-        try {
-            /* playlist drawer height ≈ viewport minus header/chrome; the page
-               clamps the result to [230,560] — mirror that */
-            var frameH = Math.max(320, window.innerHeight - 96);
-            panelW = Math.max(230, Math.min(560, Math.round(bw * frameH / bh)));
-            /* the app's visual width inside the device frame = bw * s, where
-               s = min(frameH/bh, frameW/bw) — the app letterboxes itself */
-            var sDev = Math.min(rect.height / bh, rect.width / bw);
-            var appW = bw * sDev;
-            if (appW > 0) k = Math.max(1.0, Math.min(2.2, panelW / appW));
-        } catch (_) { k = 1.3; }
-        /* aim the device so the APP (not the frame) lands centred in the
-           drawer: the app sits at the top of the frame, its centre is
-           (bh*sDev)/2 below the frame top — offset that by the scale */
-        var appH = bh * Math.min(rect.height / bh, rect.width / bw);
-        var targetCx = window.innerWidth - panelW / 2 - 2;
-        var targetCy = window.innerHeight * 0.5 + (rect.height / 2 - appH / 2) * k;
-        var cx = rect.left + rect.width / 2, cy = rect.top + rect.height / 2;
-        var dx = targetCx - cx, dy = targetCy - cy;
-        /* long-arc transfer: lift early, drift right, settle into the dock.
-           scale grows on a damped curve ahead of position so the 'grow' reads
-           as one continuous metamorphosis into the drawer size */
-        var g = [0, .34, .72, .92, 1]; /* growth progression per key */
-        var keys = [
-            [0.00, 0, 0, 1.00],
-            [0.18, dx * 0.30, dy * 0.30 - Math.min(70, Math.abs(dy) * 0.18 + 24), 1 + (k - 1) * g[1]],
-            [0.52, dx * 0.68, dy * 0.62 - Math.min(46, Math.abs(dy) * 0.10 + 14), 1 + (k - 1) * g[2]],
-            [0.82, dx * 0.94, dy * 0.90, 1 + (k - 1) * g[3]],
-            [1.00, dx, dy, k]
-        ];
-        var frames = keys.map(function (p) {
-            return {
-                transform: 'translate(' + p[1].toFixed(1) + 'px,' + p[2].toFixed(1) + 'px) scale(' + p[3].toFixed(3) + ')',
-                opacity: p[0] < 0.85 ? 1 : 0.94,
-                offset: p[0]
-            };
-        });
-        device.style.willChange = 'transform, opacity';
-        var reduce = false;
-        try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (_) {}
-        var anim = device.animate(frames, {
-            duration: reduce ? 420 : DURATION,
-            easing: reduce ? 'ease' : FLY_EASE,
-            fill: 'forwards'
-        });
-        document.body.classList.add('pl-flight');
-        /* hand off only AFTER the grow has fully settled — navigating mid-
-           flight was the last visible 'jump': the device was still scaling
-           when the playlist page replaced it. onfinish + failsafe timeout. */
-        var handed = false;
-        function handoff() {
-            if (handed) return; handed = true;
-            try {
-                if (iframe && iframe.contentWindow && iframe.contentWindow.__inkFlushNp)
-                    iframe.contentWindow.__inkFlushNp();
-            } catch (_) {}
-            if (window.__shuimoKeep && typeof window.__shuimoKeep.go === 'function') {
-                window.__shuimoKeep.go('playlist.html?from=home');
-                flying = false;
-                return;
-            }
-            location.href = 'playlist.html?from=home';
-        }
-        anim.onfinish = function () { device.style.willChange = ''; handoff(); };
-        setTimeout(handoff, reduce ? 700 : 1850);
-    }
-
-    function closeComingSoon() {
-        var m = document.getElementById('coming-soon-modal');
-        if (m) m.hidden = true;
-    }
-    function openComingSoon() {
-        var m = document.getElementById('coming-soon-modal');
-        if (!m) return;
-        var inner = document.querySelector('.header-inner');
-        var toggle = document.getElementById('nav-toggle');
-        if (inner) inner.classList.remove('nav-open');
-        if (toggle) {
-            toggle.setAttribute('aria-expanded', 'false');
-            toggle.setAttribute('aria-label', 'Open menu');
-        }
-        m.hidden = false;
-    }
-    (function bindComingSoon() {
-        var m = document.getElementById('coming-soon-modal');
-        if (!m) return;
-        var done = document.getElementById('coming-soon-done');
-        var closeBtn = document.getElementById('coming-soon-close');
-        if (done) done.addEventListener('click', closeComingSoon);
-        if (closeBtn) closeBtn.addEventListener('click', closeComingSoon);
-        m.addEventListener('click', function (e) { if (e.target === m) closeComingSoon(); });
-    })();
-
     document.addEventListener('click', function (event) {
-        var a = event.target && event.target.closest ? event.target.closest('a[href="playlist.html"]') : null;
-        /* After a hop, dest is showing Playlist; the host click path is idle.
-           When dest closes, this flag must not block the next flight (otherwise
-           the click falls through as a full /playlist load, which is the
-           clipped-corner / dead-brand path). */
-        if (flying && window.__shuimoKeep && window.__shuimoKeep.mode === 'home' && !window.__shuimoKeep.dest)
-            flying = false;
-        if (!a || flying) return;
-        /* Header "Playlist" entry: Coming soon dialog, no fly / keep-deck hop. */
-        if (a.classList.contains('nav-playlist')) {
-            event.preventDefault();
-            openComingSoon();
-            return;
-        }
+        if (event.defaultPrevented || event.button !== 0 ||
+            event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        var a = event.target && event.target.closest && event.target.closest('a[href]');
+        if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
+        var url = new URL(a.href, location.href);
+        if (url.origin !== location.origin || !/\/playlist(?:\.html)?$/i.test(url.pathname)) return;
+        if (flying) { event.preventDefault(); return; }
+        var keep = window.__shuimoKeep;
+        if (!keep || typeof keep.go !== 'function' || keep.mode !== 'home') return;
         event.preventDefault();
         flying = true;
-
+        var toggle = document.getElementById('nav-toggle');
+        if (toggle && toggle.getAttribute('aria-expanded') === 'true') toggle.click();
+        url.searchParams.set('from', 'home');
+        var f = document.querySelector('#hardware-frame iframe');
         try {
-            if (iframe && iframe.contentWindow && iframe.contentWindow.__inkTab) {
-                iframe.contentWindow.__inkTab('music');
-            }
+            var player = f && f.contentWindow;
+            if (player && player.__inkFlushNp) player.__inkFlushNp();
         } catch (_) {}
-
-        flyToPlaylist();
+        keep.go(url.href, { animateDock: true, onDock: function () { flying = false; } });
     });
-
-    /* prefetch the playlist page on first intent so navigation is instant */
-    var prefetched = false;
-    document.addEventListener('pointerover', function (e) {
-        if (prefetched) return;
-        var a = e.target && e.target.closest ? e.target.closest('a[href="playlist.html"]') : null;
-        if (!a) return;
-        prefetched = true;
-        var l = document.createElement('link');
-        l.rel = 'prefetch'; l.href = 'playlist.html';
-        document.head.appendChild(l);
-    }, { passive: true });
 })();

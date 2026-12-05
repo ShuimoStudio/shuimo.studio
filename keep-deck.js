@@ -178,19 +178,27 @@
        transform / will-change / filter (the fly animation would otherwise
        trap the iframe). Never reparent the iframe — moving it reloads the
        browsing context and rebuilds the AudioContext, which is the click. */
-    var el = from, n = 0;
-    while (el && el !== document.documentElement && n++ < 16) {
-      try {
-        if (el.getAnimations) el.getAnimations().forEach(function (a) { try { a.cancel(); } catch (e) {} });
-      } catch (e) {}
-      if (el.style) {
-        el.style.transform = 'none';
-        el.style.willChange = 'auto';
-        el.style.filter = 'none';
-        el.style.perspective = 'none';
+    if (keep.restoreBlocks) return;
+    var changes = [];
+    var overrides = {
+      animation: 'none', transition: 'none', transform: 'none',
+      filter: 'none', perspective: 'none', 'will-change': 'auto'
+    };
+    for (var el = from.parentElement; el && el !== document.documentElement; el = el.parentElement) {
+      var computed = getComputedStyle(el);
+      if (computed.transform === 'none' && computed.filter === 'none' &&
+          computed.perspective === 'none' &&
+          !/transform|filter|perspective/.test(computed.willChange) &&
+          !el.classList.contains('hero-stage')) continue;
+      for (var prop in overrides) {
+        changes.push([el, prop, el.style.getPropertyValue(prop), el.style.getPropertyPriority(prop)]);
+        el.style.setProperty(prop, overrides[prop], 'important');
       }
-      el = el.parentElement;
     }
+    keep.restoreBlocks = function () {
+      changes.forEach(function (item) { item[0].style.setProperty(item[1], item[2], item[3]); });
+      keep.restoreBlocks = null;
+    };
   }
 
   function promote() {
@@ -219,10 +227,13 @@
       f.style[k] = '';
     });
     f.dataset.shuimoPromoted = '';
+    if (keep.restoreBlocks) keep.restoreBlocks();
     tellHost(keep.hostMode);
   }
 
   function closeDest() {
+    if (keep.cancelDock) keep.cancelDock();
+    keep.pendingSlot = null;
     if (keep.dest) {
       try { keep.dest.remove(); } catch (e) {}
       keep.dest = null;
@@ -243,8 +254,6 @@
     keep._toldBox = '';
     dockLocal();
   }
-
-  var DAMP_EASE = 'linear(0, 0.0246 3.33%, 0.0842 6.67%, 0.1628 10%, 0.4219 20%, 0.5719 26.67%, 0.6356 30%, 0.7402 36.67%, 0.8181 43.33%, 0.8743 50%, 0.9141 56.67%, 0.9523 66.67%, 0.9787 80%, 0.9924 96.67%, 1)';
 
   function destPath(url) {
     try { return new URL(url, location.href).pathname; } catch (e) { return ''; }
@@ -275,7 +284,7 @@
     setTimeout(ping, 400);
   }
 
-  function revealDest() {
+  function revealDest(moving) {
     var dest = keep.dest;
     if (!dest) return;
     document.documentElement.classList.add('shuimo-has-dest');
@@ -291,23 +300,15 @@
       document.body.classList.remove('pl-flight');
     } catch (e) {}
     if (keep.iframe) {
-      keep.iframe.style.pointerEvents = 'auto';
+      keep.iframe.style.pointerEvents = moving ? 'none' : 'auto';
     }
-    dest.style.pointerEvents = 'auto';
+    dest.style.pointerEvents = moving ? 'none' : 'auto';
     dest.style.background = 'transparent';
     var reduce = false;
     try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
-    function shown() { try { dest.style.opacity = '1'; } catch (e) {} }
-    if (!reduce && dest.animate) {
-      try {
-        var a = dest.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, easing: DAMP_EASE, fill: 'forwards' });
-        if (a && a.finished) a.finished.then(shown).catch(shown);
-        else if (a) a.onfinish = shown;
-        setTimeout(shown, 800);
-      } catch (e) { shown(); }
-    } else {
-      shown();
-    }
+    dest.style.transition = reduce ? 'none' : 'opacity 290ms cubic-bezier(.22,.65,.34,1)';
+    void dest.offsetWidth;
+    dest.style.opacity = '1';
     pingReveal(dest);
     dest.addEventListener('load', function () { pingReveal(dest); }, { once: true });
   }
@@ -323,7 +324,11 @@
     return dest;
   };
 
-  function openDest(url) {
+  function openDest(url, opts) {
+    if (opts.animateDock) {
+      animateDock(url, opts.onDock || function () {});
+      return;
+    }
     promote();
     var dest = keep.dest;
     if (!dest) dest = makeDestShell();
@@ -331,6 +336,82 @@
     keep.mode = modeOf(url);
     tellHost(keep.mode);
     revealDest();
+  }
+
+  /* Animate the one live iframe to the drawer the destination actually laid
+     out. Geometry stays frozen until landing; the AudioContext is never moved
+     to another element. A slow/hidden destination falls back to a short fade. */
+  function animateDock(url, done) {
+    var f = promote();
+    var from = f && f.getBoundingClientRect();
+    var dest = keep.prepare(url);
+    var desktopMotion = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var animation, revealTimer, fallback, started = false, alive = true, revealed = false;
+    if (f) f.style.pointerEvents = 'none';
+
+    function clear() {
+      clearTimeout(revealTimer);
+      clearTimeout(fallback);
+      if (animation) { animation.onfinish = null; animation.cancel(); }
+      keep.tryDock = keep.cancelDock = null;
+    }
+    keep.cancelDock = function () {
+      if (!alive) return;
+      alive = false;
+      clear();
+      done();
+    };
+    function show(moving) {
+      if (!alive || revealed || keep.dest !== dest) return;
+      revealed = true;
+      revealDest(moving);
+    }
+    function finish() {
+      if (!alive || keep.dest !== dest) return;
+      show(false);
+      var slot = keep.pendingSlot;
+      if (slot && slot.vis) placeOver(slot);
+      keep._toldHost = keep.mode;
+      tellHost(keep.mode);
+      dest.style.pointerEvents = 'auto';
+      alive = false;
+      clear();
+      done();
+    }
+    keep.tryDock = function () {
+      var slot = keep.pendingSlot;
+      if (!slot || !slot.vis || started) return;
+      started = true;
+      clearTimeout(fallback);
+      if (!desktopMotion || !f || !f.animate || !from.width || !from.height ||
+          from.bottom < 0 || from.top > innerHeight) { finish(); return; }
+
+      var bw = 351, bh = 1000;
+      try {
+        var style = f.contentDocument.documentElement.style;
+        bw = parseFloat(style.getPropertyValue('--bw')) || bw;
+        bh = parseFloat(style.getPropertyValue('--bh')) || bh;
+      } catch (_) {}
+      var oldScale = Math.min(Math.max(360, from.height) / bh, from.width / bw);
+      var newScale = Math.min(Math.max(360, slot.h) / bh, slot.w / bw);
+      var scale = newScale / oldScale;
+      var dx = slot.l + slot.w / 2 - (from.left + from.width / 2);
+      var dy = slot.t - from.top;
+      var origin = { transformOrigin: '50% 0' };
+      try {
+        animation = f.animate([
+          Object.assign({ transform: 'translate(0px, 0px) scale(1)' }, origin),
+          Object.assign({ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + scale + ')' }, origin)
+        ], { duration: 620, easing: 'cubic-bezier(.25,.1,.18,1)', fill: 'forwards' });
+        animation.id = 'shuimo-dock-flight';
+        animation.onfinish = finish;
+        revealTimer = setTimeout(function () { show(true); }, 225);
+        fallback = setTimeout(finish, 760);
+      } catch (_) { finish(); }
+    };
+    keep.mode = modeOf(url);
+    fallback = setTimeout(finish, 950);
+    keep.tryDock();
   }
 
   keep.go = function (url, opts) {
@@ -345,6 +426,7 @@
       }
       return;
     }
+    if (keep.cancelDock && want === keep.mode) return;
     if (want === keep.mode && ((want === 'playlist' && keep.dest) || (want === keep.hostMode && !keep.dest))) {
       if (!opts.fromPop) {
         try { history.pushState({ shuimoKeep: want }, '', pub); } catch (e) {}
@@ -359,7 +441,7 @@
         try { location.href = pub; } catch (e) {}
         return;
       }
-      openDest(url);
+      openDest(url, opts);
       if (!opts.fromPop) {
         try { history.pushState({ shuimoKeep: want }, '', pub); } catch (e) {}
       }
@@ -373,6 +455,9 @@
     if (ev.origin !== ORIGIN) return;
     var d = ev.data || {};
     if (d.shuimoSlot) {
+      if (!keep.dest || ev.source !== keep.dest.contentWindow) return;
+      keep.pendingSlot = d.shuimoSlot;
+      if (keep.tryDock) { keep.tryDock(); return; }
       if (keep.mode !== keep.hostMode) placeOver(d.shuimoSlot);
       var host = d.shuimoSlot.host || keep.mode;
       var box = [d.shuimoSlot.l, d.shuimoSlot.t, d.shuimoSlot.w, d.shuimoSlot.h].join(',');
@@ -405,9 +490,9 @@
   });
 
   document.addEventListener('click', function (e) {
-    if (e.defaultPrevented) return;
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     var a = e.target && e.target.closest && e.target.closest('a[href]');
-    if (!a) return;
+    if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download')) return;
     var href = a.getAttribute('href');
     if (!inSiteHref(href)) return;
     /* Landing -> Playlist has its own fly animation in script.js; that

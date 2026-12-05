@@ -308,15 +308,15 @@
     }
     body.entering .pl-center > * {
       opacity: 0;
-      animation: plRise .85s var(--ink-damp) both;
+      animation: plRise .46s cubic-bezier(.22,.65,.34,1) both;
     }
-    body.entering .pl-center > *:nth-child(2) { animation-delay: .06s; }
-    body.entering .pl-center > *:nth-child(3) { animation-delay: .12s; }
-    body.entering .pl-center > *:nth-child(4) { animation-delay: .18s; }
-    body.entering .pl-center > *:nth-child(5) { animation-delay: .24s; }
+    body.entering .pl-center > *:nth-child(2) { animation-delay: .04s; }
+    body.entering .pl-center > *:nth-child(3) { animation-delay: .08s; }
+    body.entering .pl-center > *:nth-child(4) { animation-delay: .12s; }
+    body.entering .pl-center > *:nth-child(5) { animation-delay: .16s; }
     body.entering .pl-header, body.entering .pl-footer {
       opacity: 0;
-      animation: plRise .8s var(--ink-damp) .08s both;
+      animation: plRise .42s cubic-bezier(.22,.65,.34,1) both;
     }
     /* Dest is warmed during the fly: hold the rise at its first frame until
        the host posts shuimoReveal (enter-go). The drawer is already open. */
@@ -714,7 +714,7 @@
   {"prerender":[{"source":"list","urls":["index.html","index.html#ink-bot"],"eagerness":"immediate"}],
    "prefetch":[{"source":"list","urls":["app/index.html?v=22","app/busic.html?v=15","/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3"],"eagerness":"immediate"}]}
   </script>
-  <script src="keep-deck.js?v=4"></script>
+  <script src="keep-deck.js?v=5"></script>
 </head>
 <body>
 
