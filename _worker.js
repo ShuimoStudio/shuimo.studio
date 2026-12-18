@@ -12,6 +12,13 @@ const PROBE_EXT = /\.(php[0-9]?|phtml|asp|aspx|jsp|cgi|pl|py|sh|sql|bak|old|orig
 // Relaxed vs deployed middleware: generic clients (curl/wget/python-requests/
 // go-http-client/java/libwww/httpclient/httping) removed; scanners stay blocked.
 const BAD_UA = /sqlmap|nikto|nmap|masscan|zgrab|gobuster|dirbuster|wfuzz|ffuf|nuclei|hydra|metasploit|wpscan|acunetix|nessus|openvas|burp|havij|scrapy|zmap|rustscan/i;
+// busic.html's fit script injects this centering CSS at runtime via a
+// dynamically created <style> element, which the hash-based CSP blocks
+// (worker only hashes static HTML). Inject the identical rules statically
+// for busic documents so buildCSP hashes them, and allow the runtime
+// element's hash as a fallback. Card layout stays as designed.
+const BUSIC_FIT_CSS = 'html,body{height:100%;overflow:hidden}body{display:block;min-height:0}.stage{position:absolute;left:50%;top:50%;transform-origin:center center}';
+const BUSIC_FIT_HASH = "'sha256-tZtXF4vMXkEKkrRnrSca58pmuUq2d922OBF82Tq6OdY='";
 const CSP_TAIL = "img-src 'self' data: blob: https://i.scdn.co https://*.spotify.com https://*.scdn.co https://*.googleusercontent.com; media-src 'self' blob: data:; font-src 'self' data:; connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://*.googleapis.com https://cloudflareinsights.com; frame-src 'self' https://open.spotify.com https://music.163.com https://accounts.google.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; frame-ancestors 'self'";
 const CORS_ALLOW_HOSTS = ['www.shuimo.studio', 'shuimo.studio', 'shuimo-studio.pages.dev'];
 
@@ -54,7 +61,7 @@ async function sha256hash(s) {
   for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
   return "'sha256-" + btoa(bin) + "'";
 }
-async function buildCSP(html) {
+async function buildCSP(html, extraStyleHashes) {
   const uniq = (arr) => [...new Set(arr)];
   const scriptBodies = uniq([...html.matchAll(/<script(?![^>]*\bsrc\s*=)[^>]*>([\s\S]*?)<\/script>/gi)].map(m => m[1]));
   const styleBodies = uniq([...html.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/gi)].map(m => m[1]));
@@ -65,6 +72,7 @@ async function buildCSP(html) {
   for (const b of styleBodies) th.push(await sha256hash(b));
   const ah = [];
   for (const b of attrVals) ah.push(await sha256hash(b));
+  if (extraStyleHashes) for (const h of extraStyleHashes) th.push(h);
   return "default-src 'self'; script-src 'self'" + (sh.length ? ' ' + sh.join(' ') : '') +
     " https://accounts.google.com https://static.cloudflareinsights.com; style-src 'self' 'unsafe-hashes'" +
     (th.length ? ' ' + th.join(' ') : '') + (ah.length ? ' ' + ah.join(' ') : '') + '; ' + CSP_TAIL;
@@ -296,8 +304,13 @@ export default {
       return new Response(isHead ? null : html, { status: 200, headers: h });
     }
     if (r.status === 200 && ct.includes('text/html')) {
-      const html = await r.text();
-      const csp = await buildCSP(html);
+      let html = await r.text();
+      let extraStyleHashes = null;
+      if (/^\/app\/busic(\.html)?\/?$/.test(path)) {
+        html = html.replace(/<\/head>/i, '<style>' + BUSIC_FIT_CSS + '</style></head>');
+        extraStyleHashes = [BUSIC_FIT_HASH];
+      }
+      const csp = await buildCSP(html, extraStyleHashes);
       const h = applyHeaders(request, new Headers(r.headers), path, 200, null, csp);
       h.delete('content-length');
       return new Response(isHead ? null : html, { status: 200, headers: h });
