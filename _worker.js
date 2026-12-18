@@ -91,7 +91,17 @@ function fixPlaylistFit(html) {
   // Playlist slot must be the homepage player box (min(322px, 86vw), aspect
   // 1/2) moved as-is. The original tall-ratio sizing enlarged the player in
   // the Playlist panel and cropped its sides.
-  return html.split('        var ratio = Math.max(.2, (bw - 12) / bh);\n        var h = Math.max(1, Math.min(innerHeight - 112, Math.floor((vw - right - 20) / ratio)));\n        var w = Math.round(h * ratio);').join('        /* Same player box as the homepage .live-device (min(322px, 86vw), aspect 1/2), moved as-is. */\n        var w = Math.max(1, Math.min(322, Math.floor(vw * 0.86), Math.floor(vw - right - 20)));\n        var h = Math.max(1, Math.min(w * 2, innerHeight - 112));\n        w = Math.max(1, Math.floor(h / 2));');
+  html = html.split('        var ratio = Math.max(.2, (bw - 12) / bh);\n        var h = Math.max(1, Math.min(innerHeight - 112, Math.floor((vw - right - 20) / ratio)));\n        var w = Math.round(h * ratio);').join('        /* Same player box as the homepage .live-device (min(322px, 86vw), aspect 1/2), moved as-is. */\n        var w = Math.max(1, Math.min(322, Math.floor(vw * 0.86), Math.floor(vw - right - 20)));\n        var h = Math.max(1, Math.min(w * 2, innerHeight - 112));\n        w = Math.max(1, Math.floor(h / 2));');
+  // PULL tab: sew it to the bot body's left waist. The panel is now the
+  // homepage box; the body inside is centred at (bw-12)*s wide, so the tab
+  // (left:0 of the panel) floated a panel-margin away from the body. Offsetting
+  // by that margin restores the sewn look. On narrow screens when closed the
+  // panel parks offscreen, so PULL stays the visible edge strip there.
+  html = html.split('      left: 0;\n      top: 50%;').join('      left: var(--pull-left, 0px);\n      top: 50%;');
+  html = html.split('transition: filter .2s, color .2s;').join('transition: filter .2s, color .2s, left .36s ease-out;');
+  html = html.split('.panel-tab:hover { color: #f0f0f0; filter: brightness(1.12); }').join('.panel-tab:hover { color: #f0f0f0; filter: brightness(1.12); }\n    @media (max-width: 960px) { .pl-shell:not(.right-on) .panel-tab { left: 0; } }');
+  html = html.split("shell.style.setProperty('--panel-right', right + 'px');").join("shell.style.setProperty('--panel-right', right + 'px');\n        var sFit = Math.min(h / bh, w / bw);\n        var pullLeft = Math.max(0, (w - (bw - 12) * sFit) / 2);\n        shell.style.setProperty('--pull-left', pullLeft.toFixed(1) + 'px');");
+  return html;
 }
 function transformPlaylist(html) {
   html = html.replaceAll('"eagerness":"immediate"', '"eagerness":"moderate"');
@@ -318,7 +328,7 @@ export default {
       }
       if (path === '/playlist.html') html = fixPlaylistFit(html);
       if (/^\/app(\/index\.html)?\/?$/.test(path)) {
-        html = html.split('app.js?v=18').join('app.js?v=19');
+        html = html.split('app.js?v=18').join('app.js?v=20');
         html = html.split('style.css?v=10').join('style.css?v=11');
       }
       const csp = await buildCSP(html, extraStyleHashes);
@@ -334,6 +344,8 @@ export default {
       let text = await gr.text();
       if (path === '/app/app.js') {
         text = text.split('  if (!document.documentElement.classList.contains("host-playlist")) {\n    const availW = Math.max(160, innerWidth);\n    s = Math.min(s, availW / design.w);\n  }').join('  const availW = Math.max(160, innerWidth);\n  s = Math.min(s, availW / design.w);');
+        text = text.split("  if (name === \"music\") { openMusic(); focusMusic(); }").join("  const prevTab = tab;\n  tab = name;\n  if (name === \"music\") { openMusic(); focusMusic(); }");
+        text = text.split("if (name === tab) return;\n  const from = $(\"page-\" + tab), to = $(\"page-\" + name);\n  tab = name;\n").join("if (name === prevTab) return;\n  const from = $(\"page-\" + prevTab), to = $(\"page-\" + name);\n");
       } else {
         text = text.split('.host-playlist .screen { background: transparent; box-shadow: none; margin: 0 10px; }').join('.host-playlist .screen { background: transparent; box-shadow: none; margin: 0 18px; }');
         text = text.split('border: 0;\n  border-radius: 30px;').join('border: 3px solid transparent;\n  border-radius: 30px;');
