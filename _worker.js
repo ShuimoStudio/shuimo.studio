@@ -87,10 +87,16 @@ function transformIndex(html) {
     '<p>The installer packages are unsigned and the app is ad-hoc signed (no Apple Developer certificate yet). Before opening, verify the download: compare the SHA256 from <code>shasum -a 256</code> in Terminal with <code>SHA256SUMS.txt</code> on the GitHub release page — if they do not match, delete the file and do not open it. If macOS still blocks the app, right-click <strong>Ink Bot Lite</strong> in Applications → <strong>Open</strong> → <strong>Open</strong>. Only then, as a last resort, run <code>xattr -dr com.apple.quarantine "/Applications/Ink Bot Lite.app"</code>.</p>');
   return html;
 }
+function fixPlaylistFit(html) {
+  // Playlist slot must be the homepage player box (min(322px, 86vw), aspect
+  // 1/2) moved as-is. The original tall-ratio sizing enlarged the player in
+  // the Playlist panel and cropped its sides.
+  return html.split('        var ratio = Math.max(.2, (bw - 12) / bh);\n        var h = Math.max(1, Math.min(innerHeight - 112, Math.floor((vw - right - 20) / ratio)));\n        var w = Math.round(h * ratio);').join('        /* Same player box as the homepage .live-device (min(322px, 86vw), aspect 1/2), moved as-is. */\n        var w = Math.max(1, Math.min(322, Math.floor(vw * 0.86), Math.floor(vw - right - 20)));\n        var h = Math.max(1, Math.min(w * 2, innerHeight - 112));\n        w = Math.max(1, Math.floor(h / 2));');
+}
 function transformPlaylist(html) {
   html = html.replaceAll('"eagerness":"immediate"', '"eagerness":"moderate"');
   html = html.replace(',"/audio/Chinese%20Zen%20Ambient/MP3/01_Grandma_Says.mp3"', '');
-  return html;
+  return fixPlaylistFit(html);
 }
 
 async function proxyFetch(request, suffix, forcedMethod) {
@@ -310,10 +316,31 @@ export default {
         html = html.replace(/<\/head>/i, '<style>' + BUSIC_FIT_CSS + '</style></head>');
         extraStyleHashes = [BUSIC_FIT_HASH];
       }
+      if (path === '/playlist.html') html = fixPlaylistFit(html);
+      if (/^\/app(\/index\.html)?\/?$/.test(path)) {
+        html = html.split('app.js?v=18').join('app.js?v=19');
+        html = html.split('style.css?v=10').join('style.css?v=11');
+      }
       const csp = await buildCSP(html, extraStyleHashes);
       const h = applyHeaders(request, new Headers(r.headers), path, 200, null, csp);
       h.delete('content-length');
       return new Response(isHead ? null : html, { status: 200, headers: h });
+    }
+    if (r.status === 200 && (path === '/app/app.js' || path === '/app/style.css')) {
+      // Same player as the homepage, moved as-is: always apply the width cap
+      // in fit() (no host-playlist exemption) and give the host screen/body
+      // the homepage margins/border so the design width matches exactly.
+      const gr = await proxyFetch(request, path + url.search, 'GET');
+      let text = await gr.text();
+      if (path === '/app/app.js') {
+        text = text.split('  if (!document.documentElement.classList.contains("host-playlist")) {\n    const availW = Math.max(160, innerWidth);\n    s = Math.min(s, availW / design.w);\n  }').join('  const availW = Math.max(160, innerWidth);\n  s = Math.min(s, availW / design.w);');
+      } else {
+        text = text.split('.host-playlist .screen { background: transparent; box-shadow: none; margin: 0 10px; }').join('.host-playlist .screen { background: transparent; box-shadow: none; margin: 0 18px; }');
+        text = text.split('border: 0;\n  border-radius: 30px;').join('border: 3px solid transparent;\n  border-radius: 30px;');
+      }
+      const h = applyHeaders(request, new Headers(gr.headers), path, 200, null, null);
+      h.delete('content-length');
+      return new Response(isHead ? null : text, { status: 200, headers: h });
     }
     const h = applyHeaders(request, new Headers(r.headers), path, r.status, null, null);
     return new Response(r.body, { status: r.status, headers: h });
