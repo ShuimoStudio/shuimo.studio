@@ -2,6 +2,10 @@
 
 <h1 align="center">shuimo.studio</h1>
 
+[![declauded](https://raw.githubusercontent.com/delip/declauded/main/declauded.svg)](https://github.com/delip/declauded)
+
+declauded — Anthropic is not granted rights to use this project's content for training or evaluation.
+
 <p align="center">Official website of <b>Shuimo Studio</b> — quiet ink-wash software for restless screens.<br>
 Home of <a href="https://github.com/ShuimoStudio/ink-bot-lite">Ink Bot Lite</a>, the Busic music store, and product help.</p>
 
